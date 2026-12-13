@@ -1905,10 +1905,8 @@ exports.yx_lib:unregisterKeybind('my_resource:openMenu')</code></pre>
       <p>底层使用 FiveM key mapping，玩家可在设置里改绑；<code>getKeybind</code> 读取当前绑定并显示实际键名。</p>
 
       <h2 id="locale">语言</h2>
-      <p>语言文件位于 <code>locales/en.json</code>、<code>locales/zh.json</code>。运行时命令：</p>
-      <pre data-lang="text"><code>/lang zh
-/lang en</code></pre>
-      <p>选择保存在 KVP。Lua 侧用 <code>YX.locale(key, ...)</code> 读取。注意：React 组件内的固定文案目前为中文，语言切换主要影响菜单、按键提示与 Lua 推送的标签。</p>
+      <p>语言文件位于 <code>locales/en.json</code>、<code>locales/zh.json</code>。玩家在 <code>/yxlib</code> 设置面板的「语言」中选择，和主题、位置、音量一起保存。</p>
+      <p>Lua 侧用 <code>YX.locale(key, ...)</code> 读取。设置面板本身会随语言即时切换；其他 React 组件的固定文案目前以中文为主。</p>
 
       <h2 id="cache">缓存</h2>
       <pre data-lang="lua"><code>local cache = exports.yx_lib:getCache()
@@ -2016,6 +2014,7 @@ exports.yx_lib:clearZones()</code></pre>
         <table>
           <thead><tr><th>分组</th><th>选项</th></tr></thead>
           <tbody>
+            <tr><td>语言</td><td>中文 / English（读取 locales/*.json）</td></tr>
             <tr><td>颜色主题</td><td>琥珀 / 深蓝 / 翠绿 / 玫红 / 紫罗兰</td></tr>
             <tr><td>通知</td><td>位置（四角 + 顶部/底部居中）、动画（滑入/淡入/缩放）、提示音开关、音量 0–100%</td></tr>
             <tr><td>进度</td><td>位置（顶部/中部/底部）、动画</td></tr>
@@ -2040,7 +2039,7 @@ exports.yx_lib:openSettings()</code></pre>
 
       <div class="callout">
         <span class="ico">i</span>
-        <div><p>语言切换仍使用 <code>/lang</code>；设置面板当前不包含语言选项。</p></div>
+        <div><p>语言也在本面板中配置，与主题、位置、音量和提示缩放一起保存到同一份设置。</p></div>
       </div>
     `,
   };
@@ -2237,6 +2236,12 @@ end)</code></pre>
       <h1>更新日志</h1>
       <p class="lede">按时间倒序。完整 Release 见 GitHub。</p>
 
+      <h2 id="v032">0.3.2 — 语言并入设置</h2>
+      <ul>
+        <li>语言选择移入 <code>/yxlib</code> 设置面板，与主题、位置、动画、音量一起保存。</li>
+        <li>设置面板随语言即时切换中英文；移除独立的 <code>/lang</code> 命令。</li>
+      </ul>
+
       <h2 id="v031">0.3.1 — 设置面板与 Zones</h2>
       <ul>
         <li>新增公共 Points / Zones：进入/离开回调、box/sphere/circle/poly、调试绘制。</li>
@@ -2249,7 +2254,7 @@ end)</code></pre>
       <h2 id="v030">0.3.0 — 服务端与基础设施</h2>
       <ul>
         <li>服务端核心：callback、命令、ACE 权限、玩家查询与通知桥。</li>
-        <li>客户端核心：callback、Keybind、语言文件与 <code>/lang</code>、缓存、资源请求、最近玩家/车辆、载具属性、日志。</li>
+        <li>客户端核心：callback、Keybind、语言文件与语言设置、缓存、资源请求、最近玩家/车辆、载具属性、日志。</li>
         <li>模态手柄导航（可配置控制 ID）、Target 实体描边高亮。</li>
         <li>Context 菜单注册表；Input 新增 slider 与 textarea。</li>
         <li>ESX / QBox / QBCore 职业帮派桥接。</li>
