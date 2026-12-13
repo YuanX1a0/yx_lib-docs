@@ -1,0 +1,1309 @@
+/* yx_lib documentation site — no build step, no dependencies. */
+(function () {
+  'use strict';
+
+  var NAV = [
+    {
+      label: '开始',
+      items: [
+        { id: 'overview', title: '概览', href: '#/' },
+        { id: 'installation', title: '安装', href: '#/installation' },
+      ],
+    },
+    {
+      label: '交互',
+      items: [
+        { id: 'interaction', title: '情境交互', href: '#/interaction' },
+        { id: 'design', title: '提示与动效', href: '#/design/prompt' },
+      ],
+    },
+    {
+      label: 'API',
+      items: [
+        { id: 'api', title: '注册交互点', href: '#/api' },
+        { id: 'options', title: '选项与图标', href: '#/options' },
+        { id: 'compat', title: 'Target 兼容', href: '#/compat' },
+      ],
+    },
+    {
+      label: 'UI 模块',
+      items: [
+        { id: 'ui', title: '通知 / 文本 / 进度', href: '#/ui' },
+        { id: 'modals', title: '三种菜单与模态', href: '#/modals' },
+      ],
+    },
+    {
+      label: '参考',
+      items: [
+        { id: 'configuration', title: '配置项', href: '#/configuration' },
+        { id: 'debug', title: '调试与排错', href: '#/debug' },
+        { id: 'limitations', title: '限制与边界', href: '#/limitations' },
+        { id: 'roadmap', title: '开发路线', href: '#/roadmap' },
+      ],
+    },
+  ];
+
+  var PAGES = {};
+
+  PAGES.overview = {
+    title: '概览',
+    group: '开始',
+    description: 'yx_lib 是一个面向 FiveM 的通用 UI 与情境交互框架。',
+    body: `
+      <h1>yx_lib</h1>
+      <p class="lede">FiveM 通用 UI 与情境交互框架。交互提示贴在物体本身：看向可交互的点，点上出现图标、动作名称和确认键；多个动作在滚筒上滚动切换。</p>
+
+      <h2 id="status">当前状态</h2>
+      <p>情境交互与全部 11 类 UI 组件均已有实现代码：</p>
+      <ul>
+        <li><strong>情境交互</strong>：实体、模型、区域、网络实体、全局目标与自身目标；骨骼锚点；滚筒、按住、圆点与遮挡。</li>
+        <li><strong>Notification</strong>：四类语义、计时、堆叠与队列上限。</li>
+        <li><strong>Text UI、Progress Bar、Progress Circle</strong>：非阻断提示与客户端计时进度。</li>
+        <li><strong>List Menu</strong>：场景交互的纵向列表，↑ / ↓ 选择、<code>E</code> 确认、<code>ESC</code> 退出。</li>
+        <li><strong>Context Menu</strong>：对象操作，支持多级子菜单、危险项与分组。</li>
+        <li><strong>Input Dialog、Alert Dialog</strong>：键鼠 / 键盘可操作的模态。</li>
+        <li><strong>Radial Menu、Skill Check</strong>：方向选择与限时判定。</li>
+        <li><strong>Target 兼容</strong>：回答 <code>ox_target</code>、<code>qtarget</code>、<code>qb-target</code> 的客户端导出。</li>
+      </ul>
+      <p>所有组件共用同一套 <code>--yx-*</code> 设计令牌与 NUI 页面，并已通过浏览器预览和离线 Lua 测试；尚未在真实 FiveM 客户端验证。</p>
+
+      <div class="callout warn">
+        <span class="ico">!</span>
+        <div>
+          <p><strong>未在真实服务器验证。</strong>当前行为已在浏览器预览与离线 Lua 测试中验证；手感、分辨率、原生 HUD 冲突与手柄映射仍需进服确认。</p>
+        </div>
+      </div>
+
+      <h2 id="quick-start">最小示例</h2>
+      <p>在任意客户端资源里注册一个带两个动作的点。第二个动作需要按住 1.2 秒。</p>
+      <pre data-lang="lua"><code>exports.yx_lib:registerEntity({
+    entity = vehicle,
+    label = 'Vehicle',
+    options = {
+        {
+            id = 'hood',
+            label = 'Open hood',
+            icon = 'fa-solid fa-car',
+            bone = 'bonnet',
+            onSelect = function(entity)
+                SetVehicleDoorOpen(entity, 4, false, false)
+            end,
+        },
+        {
+            id = 'inspect',
+            label = 'Inspect',
+            icon = 'fa-solid fa-magnifying-glass',
+            hold = 1200,
+            onSelect = function(entity) print(('inspected %s'):format(entity)) end,
+        },
+    },
+})</code></pre>
+
+      <h2 id="interaction-glance">交互一览</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>规则</th><th>默认值</th></tr></thead>
+          <tbody>
+            <tr><td>圆点显示距离</td><td>7.0 m</td></tr>
+            <tr><td>提示打开距离</td><td>2.6 m + 0.75 缓冲</td></tr>
+            <tr><td>聚焦范围</td><td>屏幕中心 0.22（按宽高比校正）</td></tr>
+            <tr><td>确认 / 切换</td><td><code>E</code> / 滚轮、D-pad</td></tr>
+            <tr><td>遮挡</td><td>摄像机射线，100 ms 缓存</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>完整行为见 <a href="#/interaction">情境交互</a>，视觉参数见 <a href="#/design/prompt">提示与动效</a>。</p>
+
+      <h2 id="reference-project">与 sd-interact 的关系</h2>
+      <p>交互语义与视觉参数参考了 <a href="https://github.com/Samuels-Development/sd-interact" target="_blank" rel="noreferrer">sd-interact</a> 的公开行为：贴点提示、滚筒、按住描边、圆点与设备键位。yx_lib 是独立实现，没有复制其源码或素材；两者的 API、注册模型和配置结构不同。</p>
+
+      <h2 id="security">安全边界</h2>
+      <div class="callout danger">
+        <span class="ico">!</span>
+        <div>
+          <p><strong>客户端交互不是授权。</strong>提示层只负责展示与派发回调。金钱、物品、权限、距离、所有权与奖励必须由服务端使用权威数据复核。</p>
+        </div>
+      </div>
+    `,
+  };
+
+  PAGES.installation = {
+    title: '安装',
+    group: '开始',
+    description: '构建 NUI、部署 Resource，并让现有 ox_target 脚本直接出现提示。',
+    body: `
+      <h1>安装</h1>
+      <p class="lede">yx_lib 是单个 FiveM Resource。构建一次前端，把整个目录放进 resources，按顺序启动即可。</p>
+
+      <h2 id="build">构建 NUI</h2>
+      <pre data-lang="bash"><code>cd web
+npm install
+npm run build</code></pre>
+      <p>构建产物在 <code>web/dist/</code>，由 <code>fxmanifest.lua</code> 的 <code>ui_page</code> 加载。</p>
+
+      <h2 id="deploy">部署</h2>
+      <ol>
+        <li>把完整的 <code>yx_lib</code> 目录复制到服务器的 resources 目录，包含 <code>fxmanifest.lua</code>、<code>client/</code> 与 <code>web/dist/</code>。</li>
+        <li>在 <code>server.cfg</code> 中先启动 yx_lib，再启动调用它的资源。</li>
+        <li>重启服务器或在控制台执行 <code>ensure yx_lib</code>。</li>
+      </ol>
+      <pre data-lang="cfg"><code>ensure yx_lib
+ensure my_scripts</code></pre>
+
+      <h2 id="first-prompt">第一个提示</h2>
+      <p>用一个现有 ox_target 调用测试。脚本不需要改：yx_lib 在真正的 ox_target 未运行时回答它的客户端导出。</p>
+      <pre data-lang="lua"><code>local vehicle = GetVehiclePedIsIn(PlayerPedId(), false)
+
+exports.ox_target:addLocalEntity(vehicle, {
+    {
+        name = 'demo:hood',
+        label = 'Open hood',
+        icon = 'fa-solid fa-car',
+        bones = { 'bonnet' },
+        distance = 2.0,
+        onSelect = function(data)
+            SetVehicleDoorOpen(data.entity, 4, false, false)
+        end,
+    },
+})</code></pre>
+      <p>走近车头并看向引擎盖：提示会出现在引擎盖的骨骼位置，而不是车辆中心。</p>
+
+      <h2 id="replace-target">替换 ox_target</h2>
+      <p>兼容层只在一个 provider 名称没有被其他资源占用时生效。两种常见做法：</p>
+      <ul>
+        <li>从服务器移除真正的 <code>ox_target</code>，让 yx_lib 回答它的导出。</li>
+        <li>脚本硬声明了 <code>dependency 'ox_target'</code> 时，保留一个同名空资源，或给该脚本的 manifest 加上 <code>provide 'ox_target'</code>。</li>
+      </ul>
+      <div class="callout warn">
+        <span class="ico">!</span>
+        <div><p>不要让真正的 target 资源与兼容层同时运行。yx_lib 检测到同名 provider 运行时会主动让位，但两个资源同时回答导出会产生不可预测的行为。</p></div>
+      </div>
+
+      <h2 id="verify">验证清单</h2>
+      <ul>
+        <li>靠近可交互点 7 m 内出现圆点。</li>
+        <li>进入 2.6 m 左右，提示在物体上打开。</li>
+        <li>滚轮切换动作，<code>E</code> 执行；带 <code>hold</code> 的动作需要按住。</li>
+        <li>转身或被墙遮挡时提示关闭。</li>
+        <li>进入载具、开镜、打开暂停菜单或 NUI 菜单时提示隐藏。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.interaction = {
+    title: '情境交互',
+    group: '交互',
+    description: '焦点选择、距离、遮挡、圆点、按住与输入规则。',
+    body: `
+      <h1>情境交互</h1>
+      <p class="lede">一个点是否显示、是否打开、是否被选中，由客户端每帧计算；提示层只接收结果。</p>
+
+      <h2 id="distances">距离</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>概念</th><th>默认</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>distance</code></td><td>7.0 m</td><td>点进入这个范围后显示为圆点</td></tr>
+            <tr><td><code>interactDistance</code></td><td>2.6 m</td><td>提示可以打开的距离</td></tr>
+            <tr><td><code>Slack</code></td><td>0.75 m</td><td>加到可用距离上；玩家伸手够到柜台或车门近侧</td></tr>
+            <tr><td>选项 <code>distance</code></td><td>—</td><td>该动作单独要求更近，同样加 Slack</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>实际打开距离是 <code>interactDistance + Slack</code>。如果点的 <code>distance</code> 小于可用距离，会被提升到可用距离。</p>
+
+      <h2 id="focus">谁获得焦点</h2>
+      <ol>
+        <li>候选必须满足：在屏幕内、在可用距离内、离屏幕中心不超过 <code>FocusRadius</code>（0.22，按宽高比校正）。</li>
+        <li>打分 = 离中心距离 + 玩家距离 × 0.01。分数最低者胜出。</li>
+        <li>当前焦点有粘性：另一个点需要比它近中心 0.03 以上才会抢走焦点，避免视角微动时闪烁。</li>
+        <li>如果胜出者被墙挡住，会跳过它并重新选择，最多尝试 3 个。</li>
+      </ol>
+
+      <h2 id="dots">圆点与环</h2>
+      <p>范围内的其他点显示为圆点。透明度随距离衰减：越远越淡，最低 0.25。进入可用距离后变成环。以下情况圆点会消失：</p>
+      <ul>
+        <li>与当前提示在同一个实体上（同一辆车的其他部件不重复画点）。</li>
+        <li>离打开的提示太近（默认 120 px @1080p）。</li>
+        <li>屏幕外或被遮挡。</li>
+      </ul>
+      <p>屏幕上靠得太近的圆点（默认 28 px）会合并成一个，按透明度加权取平均位置。</p>
+
+      <h2 id="occlusion">遮挡</h2>
+      <p>从摄像机向锚点发射射线（flags = 地图、载具、物体），忽略目标自身实体；命中点距离锚点小于 0.2 m 视为可见。结果缓存 <code>LosEveryMs</code>（100 ms）。</p>
+
+      <h2 id="hold">按住</h2>
+      <p>选项带 <code>hold</code>（毫秒）时，按下开始计时，方块外圈顺时针填充；提前松开会回退并取消。完成时再次确认选项仍然存在且是同一个，才执行回调。</p>
+
+      <h2 id="hide">何时隐藏</h2>
+      <ul>
+        <li>暂停菜单打开。</li>
+        <li>NUI 菜单持有焦点（<code>IsNuiFocused</code>）。</li>
+        <li>玩家死亡。</li>
+        <li>玩家自由瞄准（<code>HideWhileAiming</code>）。</li>
+        <li>玩家在载具内，除非该点设置 <code>allowInVehicle = true</code>。</li>
+      </ul>
+
+      <h2 id="controls">输入</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>行为</th><th>键鼠</th><th>手柄</th></tr></thead>
+          <tbody>
+            <tr><td>确认</td><td><code>E</code></td><td>D-pad 右</td></tr>
+            <tr><td>下一个</td><td>滚轮下</td><td>D-pad 下</td></tr>
+            <tr><td>上一个</td><td>滚轮上</td><td>D-pad 上</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>这些是 FiveM key mapping，玩家可在 <em>设置 → 按键绑定 → FiveM</em> 中改绑，键位块会显示实际绑定键。选项多于一个时，客户端会屏蔽滚轮、D-pad 和手机相关控制，避免同时切换武器或打开电话。</p>
+      <p><strong>滚动不循环：</strong>到第一项或最后一项就停住，和参考实现一致。</p>
+
+      <h2 id="after-action">执行之后</h2>
+      <p>执行前会重新扫描：目标或动作已经失效时直接关闭，不调用回调。执行后提示立即关闭；如果动作改变了世界状态（例如打开车门），下一次扫描会按新状态重新生成选项。</p>
+    `,
+  };
+
+  PAGES.design = {
+    title: '提示与动效',
+    group: '交互',
+    description: '提示层的结构、尺寸、颜色、状态与动画参数。',
+    body: `
+      <h1>提示与动效</h1>
+      <p class="lede">提示由「贴点方块 + 滚筒 + 标题/键位」组成，1080p 为设计基准，随屏幕高度缩放。</p>
+
+      <h2 id="anatomy">结构</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>元素</th><th>规格（1080p）</th></tr></thead>
+          <tbody>
+            <tr><td>选中方块</td><td>38 × 38，圆角 11，暖白 <code>#f8f8f6</code>，深墨图标</td></tr>
+            <tr><td>相邻方块</td><td>28 × 28，圆角 8，玻璃底 50%，1 px 内描边 18%</td></tr>
+            <tr><td>行距</td><td>44；只绘制选中项与上下各一项</td></tr>
+            <tr><td>图标</td><td>选中 19，相邻 14，线宽 2.25</td></tr>
+            <tr><td>标题</td><td>17 px / 700，行高 22，字距 -0.012em</td></tr>
+            <tr><td>描述</td><td>12.5 px / 500，行高 17，最多 340 px 宽</td></tr>
+            <tr><td>键位块</td><td>高 21，圆角 6，暖白底深墨字</td></tr>
+            <tr><td>按住描边</td><td>外扩 4，路径 46 × 46，圆角 15，线宽 2.25</td></tr>
+            <tr><td>圆点 / 环</td><td>7 / 12，暖白；透明度随距离衰减</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="colors">颜色</h2>
+      <dl class="kv">
+        <dt>--yx-bone</dt><dd><code>#f8f8f6</code> 选中文案、键位块、描边</dd>
+        <dt>--yx-ink</dt><dd><code>#141619</code> 选中方块上的图标与文字</dd>
+        <dt>--yx-glass</dt><dd><code>rgba(16, 18, 22, 0.5)</code> 未选中方块</dd>
+        <dt>--yx-glass-edge</dt><dd><code>rgba(255, 255, 255, 0.18)</code> 内描边</dd>
+        <dt>阴影</dt><dd>三层文字投影 + 方块外部轻投影，保证亮墙前可读</dd>
+      </dl>
+
+      <h2 id="motion">动效</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>动作</th><th>参数</th></tr></thead>
+          <tbody>
+            <tr><td>展开</td><td>240 ms，从 0.8 放大，<code>cubic-bezier(.2,1.35,.45,1)</code></td></tr>
+            <tr><td>收起</td><td>150 ms，缩到 0.9 并淡出</td></tr>
+            <tr><td>滚筒位移</td><td>180 ms，<code>cubic-bezier(.2,.8,.2,1)</code></td></tr>
+            <tr><td>标题切换</td><td>170 ms 左移淡入</td></tr>
+            <tr><td>点间滑移</td><td>140 ms 三次缓出</td></tr>
+            <tr><td>减少动态</td><td><code>prefers-reduced-motion</code> 下全部降为 0.01 ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="glyphs">设备键位</h2>
+      <p>手柄按键用 SVG 绘制：面键是字母圆形，D-pad 是十字并填充被按下的那一臂，肩键 / 扳机是短标签。键鼠显示实际绑定的键名，超过 6 个字符会截断。</p>
+
+      <h2 id="accessibility">可读性</h2>
+      <ul>
+        <li>标题与键位块保持高对比；文字始终带暗色投影。</li>
+        <li>状态不只靠颜色：按住有描边进度，动作有名称。</li>
+        <li>提示不抢 NUI 焦点，不显示鼠标指针。</li>
+        <li>跟随屏幕高度的缩放下限 0.75，避免小窗口字号不可读。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.api = {
+    title: '注册交互点',
+    group: 'API',
+    description: 'registerEntity、registerModel、registerZone 与共享字段。',
+    body: `
+      <h1>注册交互点</h1>
+      <p class="lede">所有注册都是客户端本地声明。它们只决定显示与回调，不授予服务端权限。</p>
+
+      <h2 id="exports">导出函数</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>参数</th><th>返回</th></tr></thead>
+          <tbody>
+            <tr><td><code>registerEntity</code></td><td><code>data</code></td><td>registration id</td></tr>
+            <tr><td><code>registerModel</code></td><td><code>data</code></td><td>registration id</td></tr>
+            <tr><td><code>registerZone</code></td><td><code>data</code></td><td>registration id</td></tr>
+            <tr><td><code>update</code></td><td><code>id, patch</code></td><td>boolean</td></tr>
+            <tr><td><code>unregister</code></td><td><code>id</code></td><td>boolean</td></tr>
+            <tr><td><code>unregisterOwner</code></td><td><code>resourceName</code></td><td>移除数量</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="entity">实体</h2>
+      <pre data-lang="lua"><code>local id = exports.yx_lib:registerEntity({
+    entity = vehicle,
+    label = 'Vehicle',
+    icon = 'fa-solid fa-car',
+    distance = 7.0,
+    interactDistance = 2.6,
+    bone = 'bonnet',          -- 可选：骨骼名
+    anchor = vector3(0, 0, 0.2), -- 可选：本地偏移
+    priority = 0,
+    canInteract = function(entity, distance, id) return IsVehicleSeatFree(entity, -1) end,
+    options = {
+        {
+            id = 'open',
+            label = 'Open hood',
+            icon = 'fa-solid fa-car',
+            onSelect = function(entity) SetVehicleDoorOpen(entity, 4, false, false) end,
+        },
+    },
+})</code></pre>
+
+      <h2 id="model">模型</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:registerModel({
+    models = { 'prop_vend_soda_01', 'prop_vend_soda_02' },
+    label = 'Vending machine',
+    interactDistance = 1.8,
+    options = {
+        { id = 'use', label = 'Buy a drink', icon = 'fa-solid fa-cup-soda', onSelect = function(entity) end },
+    },
+})</code></pre>
+      <p>模型注册只考虑玩家 12 m 内、模型哈希匹配的 ped / object / vehicle。每秒重新枚举实体池。</p>
+
+      <h2 id="zone">区域</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:registerZone({
+    shape = 'circle', -- circle | sphere | box | poly
+    coords = vector3(100.0, 200.0, 30.0),
+    radius = 1.5,
+    height = 2.0,      -- 可选：限制 Z 范围
+    label = 'Service counter',
+    options = {
+        { id = 'serve', label = 'Request service', onSelect = function() end },
+    },
+})</code></pre>
+      <p><code>box</code> 使用 <code>size = vector3(width, length, height)</code> 与 <code>heading</code>；<code>poly</code> 使用 <code>points</code>（至少三个点）。</p>
+
+      <h2 id="shared">共享字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>可选；省略时自动生成，重复会报错</td></tr>
+            <tr><td><code>owner</code></td><td>可选；通常由调用资源自动推断，资源停止时自动清理</td></tr>
+            <tr><td><code>label</code></td><td>交互点名称（提示层不直接显示，保留给调试与 API）</td></tr>
+            <tr><td><code>icon</code></td><td>默认图标，选项可覆盖</td></tr>
+            <tr><td><code>distance</code></td><td>圆点显示距离，默认 7.0</td></tr>
+            <tr><td><code>interactDistance</code></td><td>提示打开距离，默认 2.6</td></tr>
+            <tr><td><code>surface</code></td><td>为 true 时锚定到模型包围盒离玩家最近的一面</td></tr>
+            <tr><td><code>lineOfSight</code></td><td>默认 true；设为 false 可关闭该点的遮挡检测</td></tr>
+            <tr><td><code>allowInVehicle</code></td><td>允许在载具内显示这个点</td></tr>
+            <tr><td><code>priority</code></td><td>同分时的优先值，默认 0</td></tr>
+            <tr><td><code>options</code></td><td>数组或返回数组的函数</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>options</code> 为函数时签名是 <code>(entity, distance, registrationId)</code>，每次扫描调用，必须轻量且无副作用。</p>
+
+      <h2 id="update">更新与清理</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:update(id, { label = 'Updated', options = newOptions })
+exports.yx_lib:unregister(id)
+exports.yx_lib:unregisterOwner(GetCurrentResourceName())</code></pre>
+      <p>注册归属于调用资源；该资源停止时，它的注册会自动移除。</p>
+    `,
+  };
+
+  PAGES.options = {
+    title: '选项与图标',
+    group: 'API',
+    description: '动作字段、条件显示、动态标签与图标解析。',
+    body: `
+      <h1>选项与图标</h1>
+      <p class="lede">一个选项就是滚筒里的一项。不可用的选项会被隐藏，而不是显示成灰色行。</p>
+
+      <h2 id="fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>string</td><td>必填；同一点内必须唯一，重复会跳过</td></tr>
+            <tr><td><code>label</code></td><td>string</td><td>必填；可用 <code>canInteract</code> 的第二个返回值动态替换</td></tr>
+            <tr><td><code>onSelect</code></td><td>function</td><td>必填；<code>(entity, optionId)</code></td></tr>
+            <tr><td><code>description</code></td><td>string</td><td>标题下方第二行</td></tr>
+            <tr><td><code>icon</code></td><td>string</td><td>Font Awesome 类名或图标名</td></tr>
+            <tr><td><code>hold</code></td><td>number</td><td>按住毫秒数；0 / 省略为点按</td></tr>
+            <tr><td><code>distance</code></td><td>number</td><td>该动作额外要求的距离</td></tr>
+            <tr><td><code>order</code></td><td>number</td><td>排序值，默认数组顺序</td></tr>
+            <tr><td><code>args</code></td><td>any</td><td>透传给 <code>canInteract</code></td></tr>
+            <tr><td><code>canInteract</code></td><td>function</td><td><code>(entity, coords, args, distance)</code>，可返回第二个值作为当前标签</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="gating">条件显示</h2>
+      <pre data-lang="lua"><code>{
+    id = 'rob',
+    label = 'Rob the till',
+    icon = 'fa-solid fa-hand',
+    hold = 3000,
+    canInteract = function(entity, coords, args, distance)
+        if IsPedArmed(PlayerPedId(), 4) then return true, 'Rob the till' end
+        return false
+    end,
+    onSelect = function(entity) end,
+}</code></pre>
+      <p>返回 <code>false</code> 时该选项完全隐藏。没有 <code>onSelect</code>、ID 重复、超出自身距离的选项同样不会显示。</p>
+
+      <h2 id="icons">图标</h2>
+      <p><code>icon</code> 先用 Font Awesome 风格解析（<code>fa-solid fa-car</code>），再按名称匹配内置图标（<code>car</code>、<code>hand</code>、<code>key</code>、<code>box</code>、<code>phone</code>、<code>warehouse</code> 等）。未知名称回退为圆点，不会留下空方块。</p>
+      <p>图标由 <a href="https://lucide.dev" target="_blank" rel="noreferrer">Lucide</a>（ISC）渲染，不包含 Rockstar 或 GTA 资产。</p>
+
+      <h2 id="example-hold">按住示例</h2>
+      <pre data-lang="lua"><code>{
+    id = 'seize',
+    label = 'Seize',
+    description = 'Keep the key down until the outline fills',
+    icon = 'fa-solid fa-hand',
+    hold = 1500,
+    onSelect = function(entity, id) TriggerServerEvent('my:seize', NetworkGetNetworkIdFromEntity(entity)) end,
+}</code></pre>
+
+      <div class="callout warn">
+        <span class="ico">!</span>
+        <div><p>回调在客户端执行，必须快速且无阻塞。重要结果交给服务端事件，并用服务端数据重新校验。</p></div>
+      </div>
+    `,
+  };
+
+  PAGES.compat = {
+    title: 'Target 兼容',
+    group: 'API',
+    description: 'yx_lib 如何回答 ox_target、qtarget 与 qb-target 的客户端导出。',
+    body: `
+      <h1>Target 兼容</h1>
+      <p class="lede">现有脚本不用改调用点：yx_lib 通过 <code>__cfx_export_&lt;resource&gt;_&lt;name&gt;</code> 事件回答其他资源的导出。</p>
+
+      <h2 id="how">工作方式</h2>
+      <p>客户端启动时，<code>client/compat.lua</code> 为三个 provider 名称注册回调。脚本调用 <code>exports.ox_target:addLocalEntity(...)</code> 时，FiveM 会询问谁提供这个导出，yx_lib 接住并把参数转换成自己的注册。</p>
+      <p>如果同名真实资源已经在运行，yx_lib 检测到后不回答该名称，避免两个 provider 同时响应。</p>
+
+      <h2 id="enabled">启用与关闭</h2>
+      <pre data-lang="lua"><code>YX.Config.CompatTargets = {
+    ox_target = true,
+    qtarget = true,
+    ['qb-target'] = true,
+}</code></pre>
+      <p>把某一项设为 <code>false</code> 即可停止回答该名称。</p>
+
+      <h2 id="supported">支持的调用</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Provider</th><th>覆盖范围</th></tr></thead>
+          <tbody>
+            <tr><td><code>ox_target</code></td><td>box / sphere / poly zone；local entity、network entity、model、global、self；<code>name</code>、<code>label</code>、<code>icon</code>、<code>distance</code>、<code>canInteract</code>、<code>onSelect</code>、<code>export</code>、<code>event</code>、<code>serverEvent</code>、<code>command</code>、<code>bones</code>、<code>offset</code></td></tr>
+            <tr><td><code>qtarget</code> / <code>qb-target</code></td><td>box / circle / poly / combo / entity zone；目标实体、模型、骨骼、全局；<code>action</code>、<code>event</code>（client / server / command / qbcommand）、job、gang、citizenid 与物品检查（可用框架 / 库存时）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="bones">引擎盖与部件锚点</h2>
+      <p>带 <code>bones</code> 或 <code>offset</code> 的选项会注册成独立的世界锚点，所以「打开引擎盖」出现在引擎盖上，而不是车辆中心。同一个骨骼上的多个选项会合并成一个滚筒。</p>
+      <pre data-lang="lua"><code>exports.ox_target:addLocalEntity(vehicle, {
+    { name = 'open',  label = 'Open hood', bones = { 'bonnet' }, onSelect = openHood },
+    { name = 'close', label = 'Close hood', bones = { 'bonnet' }, onSelect = closeHood },
+})</code></pre>
+
+      <h2 id="differences">与真实 provider 的差异</h2>
+      <ul>
+        <li>没有目标资源的光标 UI、模型高亮或 provider 专属检查 API。</li>
+        <li>距离语义：provider 的 <code>distance</code> 转换为 yx_lib 的 <code>interactDistance</code>；圆点仍按 7 m 显示。</li>
+        <li>provider 的服务端行为、权限与奖励逻辑不会复制；这些仍由原资源负责。</li>
+      </ul>
+
+      <h2 id="switch">切换 provider</h2>
+      <p>同时安装 yx_lib 与真正的 ox_target 时，玩家可输入 <code>/target</code> 选择：</p>
+      <ul>
+        <li><strong>yx_lib</strong>：显示 yx_lib 提示，并回答 target 兼容导出。</li>
+        <li><strong>ox_target</strong>：隐藏 yx_lib 目标提示，兼容导出返回 <code>nil</code>，由运行中的 ox_target 接管。</li>
+      </ul>
+      <p>选择按玩家保存在 <code>yx_lib:targetProvider</code> KVP 中。<strong>切换不会把运行中的 ox_target 里的选项复制出来</strong>：用 <code>exports.ox_target:addLocalEntity</code> 注册的车门只存在于 ox_target 内部。要让它在 yx_lib 中显示，需要停止 ox_target 并重启注册该选项的资源，或改用 <code>exports.yx_lib</code> 注册；ox_target 未运行时选择它会导致暂时没有目标 UI。</p>
+
+      <h2 id="dependency">依赖同名资源</h2>
+      <p>脚本写死 <code>dependency 'ox_target'</code> 时，必须有同名资源存在才能启动。用一个空壳资源，或在那个脚本的 manifest 里加一行：</p>
+      <pre data-lang="lua"><code>provide 'ox_target'</code></pre>
+    `,
+  };
+
+  PAGES.ui = {
+    title: '通知 / 文本 / 进度',
+    group: 'UI 模块',
+    description: '非阻断反馈、底部文字提示与进度。',
+    body: `
+      <h1>通知 / 文本 / 进度</h1>
+      <p class="lede">这些组件不获取 NUI 焦点，不显示鼠标，也不会打断玩家操作。它们共用 --yx-* 色彩、间距与动效令牌。</p>
+
+      <h2 id="notify">Notification</h2>
+      <p>堆叠在右上角，默认 4 秒后自动消失；<code>duration = 0</code> 时保持到手动移除。最多同时显示 4 条，超出后最早的一条先退出。</p>
+      <pre data-lang="lua"><code>exports.yx_lib:notify({
+    type = 'success', -- inform | success | warning | error
+    title = 'Payment received',
+    message = '$2,450 wired to your account',
+    duration = 4000,
+    icon = 'banknote',
+})</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>type</code></td><td>决定左侧色条与图标，默认 <code>inform</code></td></tr>
+            <tr><td><code>id</code></td><td>相同 ID 会替换旧通知；省略自动生成</td></tr>
+            <tr><td><code>duration</code></td><td>毫秒；0 为常驻</td></tr>
+            <tr><td><code>icon</code></td><td>Lucide 名称或 Font Awesome 类名</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>还提供 <code>notifyRemove(id)</code> 与 <code>notifyClear()</code>。</p>
+
+      <h2 id="textui">Text UI</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:textUI({ label = 'Talk to the mechanic', key = 'E', icon = 'wrench' })
+exports.yx_lib:hideTextUI()</code></pre>
+      <p>位于屏幕底部中央、进度条之上，只显示一条；再次调用会替换内容。</p>
+
+      <h2 id="progress">Progress Bar / Circle</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:progressBar({
+    label = 'Repairing engine',
+    duration = 5000,
+    position = 'bottom', -- bottom | middle
+    canCancel = true,
+    onFinish = function() end,
+    onCancel = function() end,
+})
+
+exports.yx_lib:progressCircle({ label = 'Lockpicking', duration = 3000 })</code></pre>
+      <p>客户端计时驱动 UI 与回调；<code>canCancel</code> 时按退格取消。进度完成不代表服务端任务完成，奖励与库存仍要由服务端校验。</p>
+
+      <div class="callout">
+        <span class="ico">i</span>
+        <div><p>这些组件不会抢焦点，因此玩家在驾驶、瞄准或战斗时仍可操作。是否显示由调用方决定，不要用通知替代必须确认的危险操作。</p></div>
+      </div>
+    `,
+  };
+
+  PAGES.modals = {
+    title: '三种菜单与模态',
+    group: 'UI 模块',
+    description: 'List Menu、Radial Menu、Context Menu，以及输入、确认与技能判定。',
+    body: `
+      <h1>三种菜单与模态</h1>
+      <p class="lede">菜单按使用场景分工；同一时间只允许一个模态存在，新的会以 <code>nil</code> 关闭旧的。关闭后焦点与游戏输入立即恢复。</p>
+
+      <h2 id="menu-types">三种菜单</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>类型</th><th>主要用途</th><th>交互方式</th></tr></thead>
+          <tbody>
+            <tr><td><strong>List Menu</strong></td><td>场景交互：车辆、门、电脑、物品</td><td>↑ / ↓ 选择，<code>E</code> 确认，<code>ESC</code> 退出；无光标</td></tr>
+            <tr><td><strong>Radial Menu</strong></td><td>快捷操作：装备、动作、车辆功能</td><td>鼠标角度、方向键或 D-pad 选择</td></tr>
+            <tr><td><strong>Context Menu</strong></td><td>对象操作：针对物品、玩家或实体</td><td>浮动面板，多级子菜单；方向键或鼠标</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="list">List Menu</h2>
+      <p>纵向编号列表，键盘优先，打开时不显示光标，接近 GTA 原生菜单的操作节奏，但视觉使用 yx_lib 的设计令牌。</p>
+      <pre data-lang="lua"><code>exports.yx_lib:listMenu({
+    title = 'Vehicle',
+    subtitle = 'Bravado Banshee',
+    position = 'left', -- left | center
+    options = {
+        { id = 'hood', label = 'Open hood', description = 'Lift the bonnet', icon = 'car' },
+        { id = 'lock', label = 'Lock doors', right = 'Locked', icon = 'lock' },
+        { id = 'sell', label = 'Sell vehicle', icon = 'banknote', danger = true },
+    },
+}, function(selected)
+    print(selected) -- option id, or nil
+end)</code></pre>
+      <p>↑ / ↓（或 W / S）移动，<code>E</code> / Enter 确认，<code>ESC</code> 退出；当前项的描述显示在列表下方。</p>
+
+      <h2 id="context">Context Menu</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:contextMenu({
+    title = 'Vehicle',
+    options = {
+        { id = 'hood', label = 'Open hood', description = 'Lift the bonnet', icon = 'car' },
+        { id = 'lock', label = 'Lock doors', icon = 'lock' },
+        { id = 'sell', label = 'Sell vehicle', danger = true, icon = 'banknote' },
+        { id = 'inspect', label = 'Inspect', icon = 'search', disabled = true },
+    },
+}, function(selected)
+    print(selected) -- option id, or nil
+end)</code></pre>
+      <p>↑ / ↓ 或鼠标移动焦点，Enter 或点击选择，Esc 返回上一级或取消。选项可带 <code>submenu</code> 子菜单、<code>right</code> 右侧值与 <code>group</code> 分组。</p>
+      <pre data-lang="lua"><code>{
+    id = 'doors', label = 'Doors', icon = 'door-open',
+    submenu = {
+        { id = 'lock', label = 'Lock all doors', icon = 'lock' },
+        { id = 'unlock', label = 'Unlock all doors', icon = 'unlock' },
+    },
+}</code></pre>
+
+      <h2 id="input">Input Dialog</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:inputDialog({
+    title = 'New contact',
+    rows = {
+        { type = 'input', name = 'name', label = 'Name', required = true },
+        { type = 'number', name = 'phone', label = 'Phone number', min = 100 },
+        { type = 'select', name = 'type', label = 'Relationship', value = 'friend',
+          options = { { value = 'friend', label = 'Friend' }, { value = 'work', label = 'Work' } } },
+        { type = 'checkbox', name = 'favorite', label = 'Add to favourites', value = true },
+    },
+}, function(values)
+    print(values and values.name)
+end)</code></pre>
+      <p>支持文本、数字、复选与下拉；必填与数字范围在提交前校验，错误显示在对应字段下方。Esc 返回 <code>nil</code>。</p>
+
+      <h2 id="alert">Alert Dialog</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:alertDialog({
+    title = 'Sell the vehicle?',
+    message = 'This cannot be undone.',
+    confirmLabel = 'Sell',
+    cancelLabel = 'Keep',
+    danger = true,
+}, function(confirmed)
+    print(confirmed) -- true | false | nil
+end)</code></pre>
+      <p>危险操作默认聚焦取消；← / → 切换按钮，Enter 确认，Esc 取消。</p>
+
+      <h2 id="radial">Radial Menu</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:radialMenu({
+    title = 'Vehicle',
+    items = {
+        { id = 'hood', label = 'Open hood', icon = 'car' },
+        { id = 'trunk', label = 'Open trunk', icon = 'box' },
+        { id = 'lock', label = 'Lock doors', icon = 'lock' },
+        { id = 'inspect', label = 'Inspect', icon = 'search' },
+    },
+}, function(selected)
+    print(selected)
+end)</code></pre>
+      <p>2–8 项。鼠标角度或 ← / → 选择，Enter 或点击确认，Esc 取消；中间显示当前项。</p>
+
+      <h2 id="skill">Skill Check</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:skillCheck({
+    label = 'Hotwire the car',
+    difficulty = 'medium', -- easy | medium | hard
+    rounds = 2,
+    key = 'E',
+}, function(success)
+    print(success)
+end)</code></pre>
+      <p>指示物在轨道上来回移动，必须在绿色区域内按键，连续通过所有轮次才算成功。难度预设移动速度、判定区宽度与轮次，可用 <code>speed</code>、<code>zone</code>、<code>rounds</code>、<code>timeout</code> 覆盖。</p>
+
+      <div class="callout warn">
+        <span class="ico">!</span>
+        <div><p>技能判定结果来自客户端，只适合作为表现层。决定奖励、开门或偷车成功与否时，仍需由服务端根据权威状态复核。</p></div>
+      </div>
+
+      <h2 id="debug-commands">调试命令</h2>
+      <p>资源启动时会注册下列 F8 客户端命令；生产环境可在 <code>client/config.lua</code> 设置 <code>DebugCommands = false</code> 关闭。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>命令</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>/yxlib_notify [type] [message]</code></td><td>推送通知</td></tr>
+            <tr><td><code>/yxlib_text [label]</code></td><td>显示 4 秒文本提示</td></tr>
+            <tr><td><code>/yxlib_bar [duration]</code></td><td>可取消进度条</td></tr>
+            <tr><td><code>/yxlib_circle [duration]</code></td><td>圆形进度</td></tr>
+            <tr><td><code>/yxlib_list</code> / <code>/yxlib_context</code></td><td>列表菜单 / 上下文菜单（含子菜单）</td></tr>
+            <tr><td><code>/yxlib_input</code> / <code>/yxlib_alert</code></td><td>输入对话框 / 危险确认</td></tr>
+            <tr><td><code>/yxlib_radial</code> / <code>/yxlib_skill</code></td><td>环形菜单 / 技能判定</td></tr>
+            <tr><td><code>/yxlib_prompt</code></td><td>在面前 1.2 m 注册/移除测试交互点</td></tr>
+            <tr><td><code>/yxlib_hood</code> / <code>/yxlib_door</code></td><td>给最近车辆的引擎盖 / 前左车门注册交互点</td></tr>
+            <tr><td><code>/yxlib_status</code></td><td>打印 provider、注册数量与提示状态</td></tr>
+            <tr><td><code>/yxlib_close</code> / <code>/yxlib_focus</code></td><td>关闭全部 UI / 强制清除 NUI 焦点</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="lifecycle">生命周期</h2>
+      <ul>
+        <li>打开：获取 NUI 焦点与光标，屏蔽游戏输入。</li>
+        <li>提交 / 取消 / Esc：调用回调并恢复焦点。</li>
+        <li>暂停菜单、玩家死亡、资源停止：自动关闭并按取消处理。</li>
+        <li>新的模态打开：旧的以 <code>nil</code> 关闭，避免回调悬挂。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.configuration = {
+    title: '配置项',
+    group: '参考',
+    description: 'client/config.lua 中的距离、焦点、遮挡、动效与按键配置。',
+    body: `
+      <h1>配置项</h1>
+      <p class="lede">所有配置集中在 <code>client/config.lua</code> 的 <code>YX.Config</code> 表。默认值来自当前实现。</p>
+
+      <h2 id="distances">距离与焦点</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>键</th><th>默认</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>ShowDistance</code></td><td>7.0</td><td>点显示为圆点的距离</td></tr>
+            <tr><td><code>InteractDistance</code></td><td>2.6</td><td>提示打开的默认距离</td></tr>
+            <tr><td><code>Slack</code></td><td>0.75</td><td>加到可用距离上的缓冲</td></tr>
+            <tr><td><code>DefaultDistance</code></td><td>2.0</td><td>兼容层缺省 reach</td></tr>
+            <tr><td><code>FocusRadius</code></td><td>0.22</td><td>离屏幕中心多近才能获得焦点</td></tr>
+            <tr><td><code>Stickiness</code></td><td>0.03</td><td>当前焦点的粘性</td></tr>
+            <tr><td><code>LineOfSight</code></td><td>true</td><td>是否启用遮挡检测</td></tr>
+            <tr><td><code>LosEveryMs</code></td><td>100</td><td>视线结果缓存时长</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="scan">扫描与隐藏</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>键</th><th>默认</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>ScanEveryMs</code></td><td>200</td><td>候选与选项刷新间隔</td></tr>
+            <tr><td><code>ModelScanRange</code></td><td>12.0</td><td>模型 / 全局实体的搜索半径</td></tr>
+            <tr><td><code>HideInVehicle</code></td><td>true</td><td>载具内隐藏（可被点覆盖）</td></tr>
+            <tr><td><code>HideWhileAiming</code></td><td>true</td><td>自由瞄准时隐藏</td></tr>
+            <tr><td><code>HideWhenNuiFocused</code></td><td>true</td><td>其他 NUI 持有焦点时隐藏</td></tr>
+            <tr><td><code>HideWhenDead</code></td><td>true</td><td>死亡时隐藏</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="dots">圆点与动效</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>键</th><th>默认</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>Dots</code></td><td>true</td><td>是否显示圆点</td></tr>
+            <tr><td><code>DotSize</code></td><td>7</td><td>圆点直径（1080p）</td></tr>
+            <tr><td><code>DotAlpha</code></td><td>165</td><td>圆点基础透明度（0–255）</td></tr>
+            <tr><td><code>DotMerge</code></td><td>28</td><td>合并阈值（px）</td></tr>
+            <tr><td><code>DotClear</code></td><td>120</td><td>提示周围不画点的范围（px）</td></tr>
+            <tr><td><code>DotFade</code></td><td>10</td><td>淡入淡出速度</td></tr>
+            <tr><td><code>GlideMs</code></td><td>140</td><td>点间滑移时长</td></tr>
+            <tr><td><code>LeaveMs</code></td><td>150</td><td>退出动画时长</td></tr>
+            <tr><td><code>Scale</code></td><td>1.08</td><td>1080p 下的提示缩放</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="ui-config">UI 模块</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>键</th><th>默认</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>UI.NotificationDuration</code></td><td>4000</td><td>通知默认停留毫秒</td></tr>
+            <tr><td><code>UI.NotificationLimit</code></td><td>4</td><td>同时显示的通知上限</td></tr>
+            <tr><td><code>UI.ProgressCancelControl</code></td><td>177</td><td>取消进度的控制（退格）</td></tr>
+            <tr><td><code>UI.MaxContextOptions</code></td><td>12</td><td>上下文菜单最多条目</td></tr>
+            <tr><td><code>UI.MaxRadialItems</code></td><td>8</td><td>环形菜单最多条目</td></tr>
+            <tr><td><code>UI.SkillTimeout</code></td><td>8000</td><td>技能判定总超时</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="controls">按键</h2>
+      <pre data-lang="lua"><code>Controls = {
+    Key = 'E',
+    Next = 'IOM_WHEEL_DOWN',
+    Prev = 'IOM_WHEEL_UP',
+    Pad = 'LRIGHT_INDEX',
+    PadNext = 'LDOWN_INDEX',
+    PadPrev = 'LUP_INDEX',
+    Block = { 14, 15, 16, 17, 99, 100, 261, 262, 27, 172, 173, 19 },
+}</code></pre>
+      <p><code>Key</code>、<code>Next</code> 等只是默认绑定；玩家可以在 FiveM 按键设置里改绑。修改默认值只影响尚未改绑的玩家。</p>
+
+      <h2 id="locale">语言</h2>
+      <p><code>Locale</code> 默认为 <code>en</code>，内置 <code>zh</code>。它会用于按键映射名称和「按住」提示。切换为 <code>zh</code> 后，提示中的按键绑定名称也会变成中文。</p>
+    `,
+  };
+
+  PAGES.debug = {
+    title: '调试与排错',
+    group: '参考',
+    description: '游戏内调试命令、浏览器预览、情境交互排查与常见问题。',
+    body: `
+      <h1>调试与排错</h1>
+      <p class="lede">按“浏览器 → 离线 Lua → 进服”的顺序排查，大部分问题不需要重启服务器就能定位。</p>
+
+      <h2 id="commands">游戏内调试命令</h2>
+      <p><code>ensure yx_lib</code> 后，在 F8 客户端控制台执行。生产环境可设置 <code>YX.Config.DebugCommands = false</code> 关闭。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>命令</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>/yxlib_notify [type] [消息]</code></td><td>推送通知</td></tr>
+            <tr><td><code>/yxlib_text [文案]</code></td><td>显示 4 秒文本提示</td></tr>
+            <tr><td><code>/yxlib_bar [毫秒]</code> / <code>/yxlib_circle [毫秒]</code></td><td>进度条 / 圆形进度</td></tr>
+            <tr><td><code>/yxlib_list</code> / <code>/yxlib_context</code></td><td>列表菜单 / 上下文菜单（含子菜单）</td></tr>
+            <tr><td><code>/yxlib_input</code> / <code>/yxlib_alert</code></td><td>输入对话框 / 危险确认</td></tr>
+            <tr><td><code>/yxlib_radial</code> / <code>/yxlib_skill</code></td><td>环形菜单 / 技能判定</td></tr>
+            <tr><td><code>/yxlib_prompt</code></td><td>在面前 1.2 m 注册/移除测试交互点</td></tr>
+            <tr><td><code>/yxlib_hood</code> / <code>/yxlib_door</code></td><td>最近车辆的引擎盖 / 前左车门交互点</td></tr>
+            <tr><td><code>/yxlib_status</code></td><td>打印 provider、注册数与提示状态</td></tr>
+            <tr><td><code>/yxlib_close</code> / <code>/yxlib_focus</code></td><td>关闭全部 UI / 强制清除 NUI 焦点</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="no-prompt">看不到情境交互</h2>
+      <p>yx_lib 本身不创建交互点，必须有脚本调用 <code>registerEntity</code>、<code>registerModel</code>、<code>registerZone</code>。先用 <code>/yxlib_prompt</code> 或 <code>/yxlib_door</code> 确认提示层正常，再检查：</p>
+      <ul>
+        <li><code>/yxlib_status</code> 的 <code>provider</code> 是否为 <code>yx_lib</code>，注册数是否大于 0。</li>
+        <li>距离：7 m 内显示圆点，<code>interactDistance + 0.75</code>（默认 2.6 + 0.75）内才开提示。</li>
+        <li>焦点：点必须在屏幕中心 <code>FocusRadius</code>（0.22）内。</li>
+        <li>是否在载具内、自由瞄准、暂停菜单、其他 NUI 菜单持有焦点。</li>
+        <li>视线是否被墙挡住；可给该点设置 <code>lineOfSight = false</code> 验证。</li>
+      </ul>
+
+      <h2 id="provider">切到 yx_lib 后 ox_target 的车门没提示</h2>
+      <p>这是预期行为。<code>/target</code> 只切换由谁显示目标 UI，<strong>不会复制运行中的 ox_target 内部选项</strong>。用 <code>exports.ox_target:addLocalEntity</code> 注册的车门只存在于 ox_target。</p>
+      <ol>
+        <li><code>stop ox_target</code>。</li>
+        <li>重启注册车门的那个资源，让它的调用落到 yx_lib 兼容层。</li>
+        <li>或把该脚本改为 <code>exports.yx_lib:registerEntity</code>。</li>
+        <li>快速验证：<code>/yxlib_door</code> 看最近车辆的前左车门。</li>
+      </ol>
+
+      <h2 id="black-screen">启动后黑屏</h2>
+      <ul>
+        <li>确认 <code>web/dist/index.html</code> 存在；仓库与发行包现已包含构建产物。</li>
+        <li>确认 <code>ui_page</code> 指向 <code>web/dist/index.html</code>，资源名是 <code>yx_lib</code>。</li>
+        <li>改过 <code>web/src</code> 后执行 <code>npm run build</code> 并 <code>restart yx_lib</code>。</li>
+        <li>其他资源抢占 NUI 或页面加载失败时，查 F8 报错。</li>
+      </ul>
+
+      <h2 id="browser">浏览器预览</h2>
+      <pre data-lang="bash"><code>cd web
+npm run dev</code></pre>
+      <p><code>#mock</code>、<code>#mock&amp;hold</code>、<code>#preview</code>、<code>#preview-list</code>、<code>#preview-context</code>、<code>#preview-input</code>、<code>#preview-alert</code>、<code>#preview-radial</code>、<code>#preview-skill</code>。修改 hash 后需刷新页面。</p>
+
+      <h2 id="offline">离线测试</h2>
+      <pre data-lang="bash"><code>npx --yes --package fengari-node-cli fengari tests/compat_smoke.lua</code></pre>
+
+      <h2 id="focus">模态卡住 / 光标不消失</h2>
+      <p>执行 <code>/yxlib_focus</code> 强制释放 NUI 焦点，再用 <code>/yxlib_close</code> 关闭残留 UI。若仍复现，检查是否有其他资源调用 <code>SetNuiFocus</code>。</p>
+    `,
+  };
+
+  PAGES.limitations = {
+    title: '限制与边界',
+    group: '参考',
+    description: '当前实现已知的限制，以及进服前需要确认的事项。',
+    body: `
+      <h1>限制与边界</h1>
+      <p class="lede">这些限制是当前实现的真实状态，不应在文档或宣传中省略。</p>
+
+      <h2 id="in-game">未进服验证</h2>
+      <p>提示层已在浏览器 <code>#mock</code> 与离线 Lua 冒烟测试中验证，但没有在真实 FiveM 客户端确认手感、UI 缩放、原生 HUD 冲突和手柄按键。实机测试是下一阶段的必要步骤。</p>
+
+      <h2 id="nui">NUI 叠加层，不是 DUI 精灵</h2>
+      <p>提示由 NUI 页面绘制，通过客户端射线隐藏被遮挡的目标。它不像 DUI + <code>DrawSprite</code> 那样被世界几何逐像素裁切，极端遮挡（栏杆、玻璃、半透明物体）可能出现视觉穿透。关闭 <code>LineOfSight</code> 会完全依赖距离判断。</p>
+
+      <h2 id="key-label">键位显示</h2>
+      <p>默认读取 <code>GetControlInstructionalButton</code> 的绑定；如果目标客户端返回空值，会退回 <code>Controls.Key</code>。玩家在游戏中改绑后，提示应在下一次显示时更新；未更新时以配置为准。</p>
+
+      <h2 id="merge">跨资源合并</h2>
+      <p>同一个 target 调用里、同一骨骼上的多个选项会合并成一个滚筒。不同资源在同一个实体中心注册的点仍是各自独立的候选，极近距离可能只有一个能获得焦点。需要合并时应由调用方把它们注册成同一个点。</p>
+
+      <h2 id="provider">兼容层差异</h2>
+      <p>兼容层只回答客户端导出，不复制 provider 的服务端验证、光标、模型高亮、专属检查 API 或全部边界行为。替换真实 target 资源前必须检查依赖它的脚本。</p>
+
+      <h2 id="authority">客户端不是权威</h2>
+      <div class="callout danger">
+        <span class="ico">!</span>
+        <div><p>任何经济、物品、权限、所有权或奖励动作都必须在服务端按权威数据校验。UI 回调、距离和可见性都可以被客户端伪造。</p></div>
+      </div>
+
+      <h2 id="performance">性能</h2>
+      <p>扫描默认 200 ms 一次；模型与全局目标只搜索玩家 12 m 内的实体。大量注册、复杂 <code>canInteract</code> 或超大实体池仍需在目标服务器采样。</p>
+    `,
+  };
+
+  PAGES.roadmap = {
+    title: '开发路线',
+    group: '参考',
+    description: '从情境交互到完整 UI 框架的阶段计划。',
+    body: `
+      <h1>开发路线</h1>
+      <p class="lede">当前里程碑是情境交互。后续组件按依赖顺序推进，先验证输入、焦点与 NUI 生命周期，再扩展 UI 模块。</p>
+
+      <h2 id="done">已完成</h2>
+      <ul>
+        <li>研究与设计系统文档（<code>docs/research/</code>）。</li>
+        <li>情境交互引擎：实体 / 模型 / 区域 / 全局 / 自身目标。</li>
+        <li>提示层：滚筒、按住、圆点、设备键位、遮挡、滑移。</li>
+        <li>Notification、Text UI、Progress Bar / Circle。</li>
+        <li>List Menu、Context Menu（多级）、Input Dialog、Alert Dialog、Radial Menu、Skill Check。</li>
+        <li>ox_target / qtarget / qb-target 客户端兼容层。</li>
+        <li>统一 <code>--yx-*</code> 令牌、离线冒烟测试与浏览器预览。</li>
+      </ul>
+
+      <h2 id="next">下一阶段</h2>
+      <ol>
+        <li><strong>实机验证：</strong>逐项确认距离、缩放、焦点、原生 HUD 冲突、手柄与改绑行为。</li>
+        <li><strong>Target Engine 拆分：</strong>把目标检测、仲裁与 UI 呈现完全解耦，定义稳定的目标 ID 与取消语义。</li>
+        <li><strong>组件增强：</strong>上下文菜单子菜单、输入字段类型扩展、更多技能判定模板。</li>
+        <li><strong>主题与可配置性：</strong>把 prompt 与 UI 模块的颜色、缩放、层级暴露为运行时配置。</li>
+        <li><strong>性能与可访问性：</strong>在大量注册、低分辨率与减少动态模式下采样与验收。</li>
+      </ol>
+
+      <h2 id="principles">实现原则</h2>
+      <ul>
+        <li>所有颜色、间距、圆角、动效、层级使用 <code>--yx-*</code> token，不私自定义。</li>
+        <li>键盘与手柄是完整输入；鼠标悬停不是唯一入口。</li>
+        <li>不复制 GTA / Rockstar 素材、字体、Logo 或源码。</li>
+        <li>UI 不承担服务端权限判断。</li>
+        <li>资源停止、失焦、死亡、暂停菜单都必须清理提示与输入状态。</li>
+      </ul>
+
+      <h2 id="contributing">反馈</h2>
+      <p>问题与建议请记录到仓库 Issue，并注明测试的服务器版本、分辨率、输入设备与复现步骤。涉及 UI 的改动请附截图或录屏。</p>
+    `,
+  };
+
+  /* ---------------- helpers ---------------- */
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  var KEYWORDS = new Set(
+    ('local function if then else elseif end return for in do while repeat until break ' +
+      'not and or nil true false export exports CreateThread Wait AddEventHandler ' +
+      'const let var type interface import from new class extends public private async await ' +
+      'return false true null undefined').split(' ')
+  );
+
+  function highlight(code, lang) {
+    var pattern = /(\/\/[^\n]*|--[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+    var out = '';
+    var last = 0;
+    var match;
+    while ((match = pattern.exec(code))) {
+      out += escapeHtml(code.slice(last, match.index));
+      var token = match[0];
+      var cls = '';
+      if (token.indexOf('//') === 0 || token.indexOf('--') === 0 || (lang === 'bash' && token[0] === '#')) {
+        cls = 'tok-com';
+      } else if (token[0] === '"' || token[0] === "'") {
+        cls = 'tok-str';
+      } else if (/^\d/.test(token)) {
+        cls = 'tok-num';
+      } else if (KEYWORDS.has(token)) {
+        cls = 'tok-key';
+      } else if (code[match.index + token.length] === '(') {
+        cls = 'tok-fn';
+      }
+      out += cls ? '<span class="' + cls + '">' + escapeHtml(token) + '</span>' : escapeHtml(token);
+      last = match.index + token.length;
+    }
+    out += escapeHtml(code.slice(last));
+    return out;
+  }
+
+  function slugify(text, used) {
+    var base = text
+      .toLowerCase()
+      .replace(/[^\w\u4e00-\u9fa5-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'section';
+    var slug = base;
+    var n = 2;
+    while (used[slug]) {
+      slug = base + '-' + n++;
+    }
+    used[slug] = true;
+    return slug;
+  }
+
+  function flatPages() {
+    var out = [];
+    NAV.forEach(function (group) {
+      group.items.forEach(function (item) {
+        out.push({ id: item.id, title: item.title, group: group.label, href: item.href });
+      });
+    });
+    return out;
+  }
+
+  function currentId() {
+    var hash = location.hash || '#/';
+    if (hash === '#/' || hash === '#' || hash === '') return 'overview';
+    var path = hash.replace(/^#\//, '').split('?')[0];
+    if (path === 'design/prompt') return 'design';
+    if (PAGES[path]) return path;
+    return 'overview';
+  }
+
+  /* ---------------- render ---------------- */
+
+  function renderNav(activeId) {
+    var nav = document.getElementById('nav');
+    var html = '';
+    NAV.forEach(function (group) {
+      html += '<div class="nav-group"><span class="nav-label">' + escapeHtml(group.label) + '</span>';
+      group.items.forEach(function (item) {
+        var active = item.id === activeId ? ' class="active"' : '';
+        html += '<a href="' + item.href + '"' + active + '>' + escapeHtml(item.title) + '</a>';
+      });
+      html += '</div>';
+    });
+    nav.innerHTML = html;
+  }
+
+  function renderPage() {
+    var id = currentId();
+    var page = PAGES[id] || PAGES.overview;
+    var list = flatPages();
+    var index = list.findIndex(function (item) { return item.id === id; });
+    if (index < 0) index = 0;
+
+    renderNav(id);
+    document.title = 'yx_lib · ' + page.title;
+    document.getElementById('breadcrumbs').innerHTML =
+      '<span>' + escapeHtml(page.group) + '</span><span class="sep">/</span><strong>' +
+      escapeHtml(page.title) + '</strong>';
+
+    var content = document.getElementById('content');
+    content.innerHTML = page.body;
+    decorate(content);
+    buildToc(content);
+
+    var prev = list[index - 1];
+    var next = list[index + 1];
+    var pager = '';
+    if (prev) {
+      pager += '<a class="prev" href="' + prev.href + '"><span class="dir">上一页</span><strong>' + escapeHtml(prev.title) + '</strong></a>';
+    }
+    if (next) {
+      pager += '<a class="next" href="' + next.href + '"><span class="dir">下一页</span><strong>' + escapeHtml(next.title) + '</strong></a>';
+    }
+    document.getElementById('pager').innerHTML = pager;
+
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    closeSidebar();
+  }
+
+  function decorate(root) {
+    var used = {};
+    root.querySelectorAll('h2, h3').forEach(function (heading) {
+      if (heading.id) {
+        used[heading.id] = true;
+      } else {
+        heading.id = slugify(heading.textContent, used);
+      }
+    });
+
+    root.querySelectorAll('pre').forEach(function (pre) {
+      var code = pre.querySelector('code');
+      if (!code) return;
+      var lang = pre.getAttribute('data-lang') || '';
+      var source = code.textContent;
+      code.innerHTML = highlight(source, lang);
+      if (lang) {
+        var tag = document.createElement('span');
+        tag.className = 'lang';
+        tag.textContent = lang;
+        pre.appendChild(tag);
+      }
+      var button = document.createElement('button');
+      button.className = 'copy-btn';
+      button.type = 'button';
+      button.textContent = '复制';
+      button.addEventListener('click', function () {
+        var text = code.textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            button.textContent = '已复制';
+            setTimeout(function () { button.textContent = '复制'; }, 1200);
+          });
+        } else {
+          var area = document.createElement('textarea');
+          area.value = text;
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+      });
+      pre.appendChild(button);
+    });
+
+    root.querySelectorAll('table').forEach(function (table) {
+      if (table.parentElement && table.parentElement.classList.contains('table-wrap')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  }
+
+  function buildToc(root) {
+    var toc = document.getElementById('toc');
+    var headings = root.querySelectorAll('h2[id], h3[id]');
+    if (!headings.length) {
+      toc.innerHTML = '';
+      return;
+    }
+    var html = '<div class="toc-title">本页目录</div>';
+    headings.forEach(function (heading) {
+      html += '<a class="lvl-' + heading.tagName.slice(1) + '" href="#' + heading.id + '">' +
+        escapeHtml(heading.textContent) + '</a>';
+    });
+    toc.innerHTML = html;
+    toc.querySelectorAll('a').forEach(function (link, index) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+        headings[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  /* ---------------- search ---------------- */
+
+  function setupSearch() {
+    var input = document.getElementById('search');
+    var pop = null;
+    var results = [];
+    var active = 0;
+
+    function close() {
+      if (pop) {
+        pop.remove();
+        pop = null;
+      }
+    }
+
+    function buildResults(query) {
+      var q = query.trim().toLowerCase();
+      if (!q) return [];
+      return flatPages()
+        .map(function (item) {
+          var page = PAGES[item.id];
+          var haystack = (item.title + ' ' + item.group + ' ' + (page.description || '') + ' ' + page.body).toLowerCase();
+          var titleHit = item.title.toLowerCase().indexOf(q) >= 0 ? 3 : 0;
+          var descHit = (page.description || '').toLowerCase().indexOf(q) >= 0 ? 2 : 0;
+          var bodyHit = haystack.indexOf(q) >= 0 ? 1 : 0;
+          return { item: item, score: titleHit + descHit + bodyHit };
+        })
+        .filter(function (entry) { return entry.score > 0; })
+        .sort(function (a, b) { return b.score - a.score; })
+        .slice(0, 7);
+    }
+
+    function paint() {
+      close();
+      if (!input.value.trim()) return;
+      pop = document.createElement('div');
+      pop.className = 'search-pop';
+      if (!results.length) {
+        pop.innerHTML = '<div class="hint">没有匹配的页面</div>';
+      } else {
+        results.forEach(function (entry, index) {
+          var link = document.createElement('a');
+          link.href = entry.item.href;
+          link.textContent = entry.item.group + ' / ' + entry.item.title;
+          if (index === active) link.className = 'active';
+          link.addEventListener('click', close);
+          pop.appendChild(link);
+        });
+      }
+      document.body.appendChild(pop);
+    }
+
+    input.addEventListener('input', function () {
+      results = buildResults(input.value);
+      active = 0;
+      paint();
+    });
+
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        input.value = '';
+        close();
+        input.blur();
+        return;
+      }
+      if (!results.length) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        active = (active + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+        paint();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        location.hash = results[active].item.href;
+        input.value = '';
+        close();
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        input.focus();
+        input.select();
+      }
+    });
+
+    document.addEventListener('click', function (event) {
+      if (pop && !pop.contains(event.target) && event.target !== input) close();
+    });
+  }
+
+  /* ---------------- chrome ---------------- */
+
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('scrim').hidden = true;
+    document.getElementById('menu').setAttribute('aria-expanded', 'false');
+  }
+
+  function setupChrome() {
+    var root = document.documentElement;
+    var stored = null;
+    try { stored = localStorage.getItem('yx-docs-theme'); } catch (error) { /* ignore */ }
+    if (stored === 'light' || stored === 'dark') root.setAttribute('data-theme', stored);
+
+    document.getElementById('theme').addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('yx-docs-theme', next); } catch (error) { /* ignore */ }
+    });
+
+    var menu = document.getElementById('menu');
+    var sidebar = document.getElementById('sidebar');
+    var scrim = document.getElementById('scrim');
+    menu.addEventListener('click', function () {
+      var open = !sidebar.classList.contains('open');
+      sidebar.classList.toggle('open', open);
+      scrim.hidden = !open;
+      menu.setAttribute('aria-expanded', String(open));
+    });
+    scrim.addEventListener('click', closeSidebar);
+  }
+
+  window.addEventListener('hashchange', renderPage);
+  setupChrome();
+  setupSearch();
+  renderPage();
+})();
