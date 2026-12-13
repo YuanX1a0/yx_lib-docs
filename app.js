@@ -44,6 +44,7 @@
         { id: 'exports', title: '导出总览', href: '#/exports' },
         { id: 'server', title: '服务端 API', href: '#/server' },
         { id: 'utils', title: 'Keybind / 语言 / 工具', href: '#/utils' },
+        { id: 'zones', title: 'Points / Zones', href: '#/zones' },
         { id: 'lifecycle', title: '生命周期与焦点', href: '#/lifecycle' },
       ],
     },
@@ -51,6 +52,7 @@
       label: '参考',
       items: [
         { id: 'configuration', title: '配置项', href: '#/configuration' },
+        { id: 'settings', title: '设置面板', href: '#/settings' },
         { id: 'debug', title: '调试与排错', href: '#/debug' },
         { id: 'performance', title: '性能', href: '#/performance' },
         { id: 'security', title: '安全边界', href: '#/security' },
@@ -1780,6 +1782,9 @@ end)</code></pre>
             <tr><td><code>getVehicleProperties</code> / <code>setVehicleProperties</code></td><td>常用载具属性读写</td></tr>
             <tr><td><code>print(level, message)</code></td><td>统一日志前缀</td></tr>
             <tr><td><code>registerContext</code> / <code>showContext</code> / <code>getContext</code> / <code>getContexts</code></td><td>上下文菜单注册表</td></tr>
+            <tr><td><code>addZone</code> / <code>removeZone</code> / <code>getZones</code></td><td>公共区域与进入/离开回调</td></tr>
+            <tr><td><code>addPoint</code> / <code>removePoint</code> / <code>getPoints</code></td><td>公共点与距离回调</td></tr>
+            <tr><td><code>getSettings</code> / <code>setSettings</code> / <code>resetSettings</code> / <code>openSettings</code></td><td>玩家 UI 设置</td></tr>
           </tbody>
         </table>
       </div>
@@ -1935,6 +1940,108 @@ exports.yx_lib:setVehicleProperties(vehicle, props)</code></pre>
       <h2 id="print">日志</h2>
       <pre data-lang="lua"><code>exports.yx_lib:print('info', '资源已启动')
 YX.print('warn', '这是一条警告')</code></pre>
+    `,
+  };
+
+  PAGES.zones = {
+    title: 'Points / Zones',
+    group: 'API',
+    description: '公共点与区域：进入/离开回调、调试绘制。',
+    body: `
+      <h1>Points / Zones</h1>
+      <p class="lede">与情境交互注册分开：这里只关心玩家是否进入一个点或区域，适合任务触发、安全区、商店范围、场景脚本。</p>
+
+      <h2 id="zone">区域</h2>
+      <pre data-lang="lua"><code>local id = exports.yx_lib:addZone({
+    name = 'my_resource:garage',
+    shape = 'box', -- box | sphere | circle | poly
+    coords = vector3(100.0, 200.0, 30.0),
+    size = vector3(6.0, 6.0, 3.0),
+    heading = 0.0,
+    debug = true,
+    onEnter = function(zone) print('enter', zone.id) end,
+    onExit = function(zone) print('exit', zone.id) end,
+    onInside = function(zone) end, -- 可选的每 200ms 回调
+})
+
+exports.yx_lib:removeZone(id)</code></pre>
+
+      <h2 id="shapes">形状</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>shape</th><th>字段</th></tr></thead>
+          <tbody>
+            <tr><td><code>box</code></td><td><code>size = vector3(x,y,z)</code>、<code>heading</code></td></tr>
+            <tr><td><code>sphere</code> / <code>circle</code></td><td><code>radius</code>；circle 只算 XY，可用 <code>height</code> 限制 Z</td></tr>
+            <tr><td><code>poly</code></td><td><code>points</code>（至少三点）、可选 <code>height</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="point">点</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:addPoint({
+    name = 'my_resource:delivery',
+    coords = vector3(120.0, 210.0, 30.0),
+    distance = 2.5,
+    debug = true,
+    onEnter = function(point) end,
+    onExit = function(point) end,
+})</code></pre>
+
+      <h2 id="debug">调试与查询</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:setZoneDebug(true)  -- 全部绘制
+exports.yx_lib:getZones()
+exports.yx_lib:getPoints()
+exports.yx_lib:clearZones()</code></pre>
+      <p>注册归属调用资源，资源停止时自动清理。调试标记只在 <code>debug = true</code> 或全局调试开启时绘制。</p>
+
+      <h2 id="difference">和情境交互的区别</h2>
+      <ul>
+        <li>情境交互：看向物体、显示提示、执行动作。</li>
+        <li>Points/Zones：玩家进入范围时触发脚本回调，不显示 UI。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.settings = {
+    title: '设置面板',
+    group: '参考',
+    description: '/yxlib 玩家设置：主题、位置、动画、音量和提示缩放。',
+    body: `
+      <h1>设置面板</h1>
+      <p class="lede">玩家在游戏内输入 <code>/yxlib</code> 打开，选择按玩家保存在 KVP 中。</p>
+
+      <h2 id="options">可配置项</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>分组</th><th>选项</th></tr></thead>
+          <tbody>
+            <tr><td>颜色主题</td><td>琥珀 / 深蓝 / 翠绿 / 玫红 / 紫罗兰</td></tr>
+            <tr><td>通知</td><td>位置（四角 + 顶部/底部居中）、动画（滑入/淡入/缩放）、提示音开关、音量 0–100%</td></tr>
+            <tr><td>进度</td><td>位置（顶部/中部/底部）、动画</td></tr>
+            <tr><td>文本提示</td><td>顶部 / 底部</td></tr>
+            <tr><td>情境提示</td><td>提示缩放 80%–130%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>local settings = exports.yx_lib:getSettings()
+exports.yx_lib:setSettings({ theme = 'blue', notification = { volume = 0.3 } })
+exports.yx_lib:resetSettings()
+exports.yx_lib:openSettings()</code></pre>
+      <p>设置变化会立即发送给 NUI；颜色通过 <code>--yx-*</code> 变量应用，提示缩放只影响情境提示。</p>
+
+      <h2 id="sound">提示音</h2>
+      <p>提示音由 NUI 合成，不依赖外部音频文件；音量来自通知设置。CEF 可能要求一次用户输入后才允许播放。</p>
+
+      <h2 id="storage">存储</h2>
+      <p>键名 <code>yx_lib:settings</code>，内容是 JSON。换角色或换服务器不会共享。</p>
+
+      <div class="callout">
+        <span class="ico">i</span>
+        <div><p>语言切换仍使用 <code>/lang</code>；设置面板当前不包含语言选项。</p></div>
+      </div>
     `,
   };
 
@@ -2129,6 +2236,15 @@ end)</code></pre>
     body: `
       <h1>更新日志</h1>
       <p class="lede">按时间倒序。完整 Release 见 GitHub。</p>
+
+      <h2 id="v031">0.3.1 — 设置面板与 Zones</h2>
+      <ul>
+        <li>新增公共 Points / Zones：进入/离开回调、box/sphere/circle/poly、调试绘制。</li>
+        <li>新增 <code>/yxlib</code> 设置面板：主题、通知位置/动画/音效/音量、进度位置/动画、文本提示位置、提示缩放。</li>
+        <li>通知支持四角与顶部/底部居中；进度支持顶部；文本提示支持顶部。</li>
+        <li>NUI 合成提示音，无需外部音频文件。</li>
+        <li>设置按玩家保存在 <code>yx_lib:settings</code> KVP。</li>
+      </ul>
 
       <h2 id="v030">0.3.0 — 服务端与基础设施</h2>
       <ul>
