@@ -8,6 +8,8 @@
       items: [
         { id: 'overview', title: '概览', href: '#/' },
         { id: 'installation', title: '安装', href: '#/installation' },
+        { id: 'quickstart', title: '快速开始', href: '#/quickstart' },
+        { id: 'migration', title: '从 ox_target 迁移', href: '#/migration' },
       ],
     },
     {
@@ -15,6 +17,23 @@
       items: [
         { id: 'interaction', title: '情境交互', href: '#/interaction' },
         { id: 'design', title: '提示与动效', href: '#/design/prompt' },
+        { id: 'compat', title: 'Target 兼容', href: '#/compat' },
+        { id: 'provider', title: '切换 Provider', href: '#/provider' },
+      ],
+    },
+    {
+      label: 'UI 组件',
+      items: [
+        { id: 'ui', title: '组件总览', href: '#/ui' },
+        { id: 'notify', title: 'Notification', href: '#/notify' },
+        { id: 'textui', title: 'Text UI', href: '#/textui' },
+        { id: 'progress', title: 'Progress', href: '#/progress' },
+        { id: 'listmenu', title: 'List Menu', href: '#/listmenu' },
+        { id: 'contextmenu', title: 'Context Menu', href: '#/contextmenu' },
+        { id: 'radialmenu', title: 'Radial Menu', href: '#/radialmenu' },
+        { id: 'input', title: 'Input Dialog', href: '#/input' },
+        { id: 'alert', title: 'Alert Dialog', href: '#/alert' },
+        { id: 'skill', title: 'Skill Check', href: '#/skill' },
       ],
     },
     {
@@ -22,14 +41,8 @@
       items: [
         { id: 'api', title: '注册交互点', href: '#/api' },
         { id: 'options', title: '选项与图标', href: '#/options' },
-        { id: 'compat', title: 'Target 兼容', href: '#/compat' },
-      ],
-    },
-    {
-      label: 'UI 模块',
-      items: [
-        { id: 'ui', title: '通知 / 文本 / 进度', href: '#/ui' },
-        { id: 'modals', title: '三种菜单与模态', href: '#/modals' },
+        { id: 'exports', title: '导出总览', href: '#/exports' },
+        { id: 'lifecycle', title: '生命周期与焦点', href: '#/lifecycle' },
       ],
     },
     {
@@ -37,7 +50,11 @@
       items: [
         { id: 'configuration', title: '配置项', href: '#/configuration' },
         { id: 'debug', title: '调试与排错', href: '#/debug' },
+        { id: 'performance', title: '性能', href: '#/performance' },
+        { id: 'security', title: '安全边界', href: '#/security' },
         { id: 'limitations', title: '限制与边界', href: '#/limitations' },
+        { id: 'faq', title: '常见问题', href: '#/faq' },
+        { id: 'changelog', title: '更新日志', href: '#/changelog' },
         { id: 'roadmap', title: '开发路线', href: '#/roadmap' },
       ],
     },
@@ -975,6 +992,1015 @@ npm run dev</code></pre>
 
       <h2 id="contributing">反馈</h2>
       <p>问题与建议请记录到仓库 Issue，并注明测试的服务器版本、分辨率、输入设备与复现步骤。涉及 UI 的改动请附截图或录屏。</p>
+    `,
+  };
+
+  PAGES.quickstart = {
+    title: '快速开始',
+    group: '开始',
+    description: '从一个空的 FiveM 服务器到第一个可交互点。',
+    body: `
+      <h1>快速开始</h1>
+      <p class="lede">十分钟内跑通：启动资源、注册一个测试点、看到提示、执行回调。</p>
+
+      <h2 id="step-1">1. 启动资源</h2>
+      <pre data-lang="cfg"><code>ensure yx_lib</code></pre>
+      <p>从发行包解压时已经包含 <code>web/dist</code>；从源码克隆时也已在仓库内。只有修改 <code>web/src</code> 后才需要重新构建。</p>
+
+      <h2 id="step-2">2. 注册第一个交互点</h2>
+      <p>把下面代码放进任意客户端脚本。它会在玩家脚下生成一个 1.5 米半径的圆区。</p>
+      <pre data-lang="lua"><code>CreateThread(function()
+    while GetResourceState('yx_lib') ~= 'started' do Wait(200) end
+
+    local coords = GetEntityCoords(PlayerPedId())
+
+    exports.yx_lib:registerZone({
+        id = 'my_resource:first_point',
+        shape = 'circle',
+        coords = coords,
+        radius = 1.5,
+        label = '测试点',
+        options = {
+            {
+                id = 'hello',
+                label = '打个招呼',
+                description = '这是第一个 yx_lib 交互',
+                icon = 'hand',
+                onSelect = function()
+                    exports.yx_lib:notify({
+                        type = 'success',
+                        title = 'yx_lib',
+                        message = '回调执行成功',
+                    })
+                end,
+            },
+        },
+    })
+end)</code></pre>
+
+      <h2 id="step-3">3. 看向交互点</h2>
+      <ul>
+        <li>7 米内出现圆点。</li>
+        <li>进入约 3.35 米（2.6 + 0.75）并且靠近屏幕中心时，提示打开。</li>
+        <li>滚轮切换动作，<code>E</code> 执行；带 <code>hold</code> 的动作需要按住。</li>
+      </ul>
+
+      <h2 id="step-4">4. 用内置命令验证</h2>
+      <p>如果自己的注册没有出现，先用调试命令确认提示层本身正常：</p>
+      <pre data-lang="text"><code>/yxlib_prompt   -- 面前 1.2 米注册一个点
+/yxlib_hood     -- 最近车辆的引擎盖
+/yxlib_door     -- 最近车辆的前左车门
+/yxlib_status   -- provider、注册数、是否激活</code></pre>
+
+      <h2 id="next">下一步</h2>
+      <ul>
+        <li><a href="#/interaction">情境交互</a>：距离、焦点、遮挡、圆点。</li>
+        <li><a href="#/api">注册交互点</a>：实体、模型、区域字段。</li>
+        <li><a href="#/notify">Notification</a> 等组件页：每个 UI 模块的独立规范。</li>
+        <li><a href="#/migration">从 ox_target 迁移</a>：现有脚本如何切换。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.migration = {
+    title: '从 ox_target 迁移',
+    group: '开始',
+    description: '保留现有调用点，或改用 yx_lib 原生 API。',
+    body: `
+      <h1>从 ox_target 迁移</h1>
+      <p class="lede">两种方式：让 yx_lib 接管 ox_target 的客户端导出，或把注册改成 yx_lib 原生 API。</p>
+
+      <h2 id="compat">方式一：兼容层接管</h2>
+      <p>适用于第三方脚本，不改代码。步骤必须是这个顺序：</p>
+      <ol>
+        <li><code>stop ox_target</code>，不要两个 provider 同时运行。</li>
+        <li><code>ensure yx_lib</code>。</li>
+        <li>重启注册交互的资源，让它的 <code>exports.ox_target:addLocalEntity</code> 等调用重新执行。</li>
+      </ol>
+      <pre data-lang="cfg"><code>stop ox_target
+ensure yx_lib
+restart my_door_script</code></pre>
+      <div class="callout warn">
+        <span class="ico">!</span>
+        <div><p>不重启脚本就不会迁移：选项在脚本启动时注册进 ox_target 的内存，切换 provider 不会自动搬家。</p></div>
+      </div>
+
+      <h2 id="mapping">调用对照</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ox_target</th><th>yx_lib 原生</th></tr></thead>
+          <tbody>
+            <tr><td><code>addLocalEntity(entity, options)</code></td><td><code>registerEntity({ entity, options })</code></td></tr>
+            <tr><td><code>addEntity(netId, options)</code></td><td><code>registerEntity</code> / 内部 netId 兼容</td></tr>
+            <tr><td><code>addModel(models, options)</code></td><td><code>registerModel({ models, options })</code></td></tr>
+            <tr><td><code>addBoxZone / addSphereZone / addPolyZone</code></td><td><code>registerZone({ shape, coords, ... })</code></td></tr>
+            <tr><td><code>addGlobalVehicle / Ped / Object</code></td><td>兼容层覆盖；原生按需使用 zone/model</td></tr>
+            <tr><td><code>addSelfTarget</code></td><td>兼容层覆盖</td></tr>
+            <tr><td><code>removeLocalEntity / removeZone</code></td><td><code>unregister(id)</code> / <code>unregisterOwner(resource)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="option-map">选项字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ox_target</th><th>yx_lib</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code></td><td><code>id</code></td><td>动作唯一标识</td></tr>
+            <tr><td><code>label</code></td><td><code>label</code></td><td>显示名称</td></tr>
+            <tr><td><code>icon</code></td><td><code>icon</code></td><td><code>fa-solid fa-*</code> 或内置名</td></tr>
+            <tr><td><code>distance</code></td><td><code>distance</code> / <code>interactDistance</code></td><td>兼容层转成可用距离</td></tr>
+            <tr><td><code>bones</code> / <code>bone</code></td><td><code>bone</code></td><td>骨骼锚点</td></tr>
+            <tr><td><code>offset</code></td><td><code>anchor</code></td><td>实体本地偏移</td></tr>
+            <tr><td><code>onSelect</code> / <code>export</code> / <code>event</code> / <code>serverEvent</code> / <code>command</code></td><td>同名</td><td>兼容层全部转成回调</td></tr>
+            <tr><td><code>canInteract</code></td><td><code>canInteract</code></td><td>返回 false 隐藏</td></tr>
+            <tr><td>—</td><td><code>hold</code></td><td>yx_lib 额外支持按住</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="differences">行为差异</h2>
+      <ul>
+        <li>yx_lib 的提示贴在点上，不是屏幕中央菜单；动作用滚筒滚动。</li>
+        <li>兼容层不复制 ox_target 的光标、模型高亮、专属检查 API。</li>
+        <li>服务端权限、物品、金钱仍由原资源验证。</li>
+        <li>依赖 <code>dependency 'ox_target'</code> 的脚本需要一个同名占位资源，或在 manifest 加 <code>provide 'ox_target'</code>。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.provider = {
+    title: '切换 Provider',
+    group: '交互',
+    description: '/target 的用途、限制与正确切换步骤。',
+    body: `
+      <h1>切换 Provider</h1>
+      <p class="lede"><code>/target</code> 是每个玩家自己的选择：由 yx_lib 还是运行中的 ox_target 显示目标 UI。</p>
+
+      <h2 id="usage">使用</h2>
+      <pre data-lang="text"><code>/target</code></pre>
+      <p>打开 List Menu，选择 <code>yx_lib</code> 或 <code>ox_target</code>。选择保存在 <code>yx_lib:targetProvider</code> KVP，下次进入自动恢复。</p>
+
+      <h2 id="behaviour">选择后的行为</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>选择</th><th>提示</th><th>兼容导出</th></tr></thead>
+          <tbody>
+            <tr><td><code>yx_lib</code></td><td>显示 yx_lib 提示</td><td>正常回答 ox_target / qtarget / qb-target 调用</td></tr>
+            <tr><td><code>ox_target</code></td><td>隐藏 yx_lib 目标提示</td><td>返回 <code>nil</code>，由运行中的 ox_target 接管</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="limitation">最重要的限制</h2>
+      <div class="callout danger">
+        <span class="ico">!</span>
+        <div><p><strong>切换不会复制 ox_target 已注册的选项。</strong>用 <code>exports.ox_target:addLocalEntity</code> 注册的车门、车辆等只存在于 ox_target 内部。切到 yx_lib 后它们不会自动出现。</p></div>
+      </div>
+      <p>要看到那些选项，必须：</p>
+      <ol>
+        <li><code>stop ox_target</code>。</li>
+        <li>重启注册该选项的资源。</li>
+        <li>或把注册改成 <code>exports.yx_lib:registerEntity</code>。</li>
+      </ol>
+
+      <h2 id="when">什么时候适合用</h2>
+      <ul>
+        <li>开发期对比两种 target 的视觉与手感。</li>
+        <li>服务器同时保留两个 provider，但只允许玩家使用其中一个。</li>
+        <li>逐步迁移期间，给玩家一个临时开关。</li>
+      </ul>
+      <p>生产环境仍建议只运行一个 provider，避免注册、输入与提示重复。</p>
+    `,
+  };
+
+  PAGES.notify = {
+    title: 'Notification',
+    group: 'UI 组件',
+    description: '非阻断通知：类型、计时、队列与替换。',
+    body: `
+      <h1>Notification</h1>
+      <p class="lede">屏幕右上角的短反馈。不抢焦点、不显示鼠标、不打断驾驶或战斗。</p>
+
+      <h2 id="api">API</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>参数</th><th>返回</th></tr></thead>
+          <tbody>
+            <tr><td><code>notify</code></td><td><code>data</code></td><td>通知 id</td></tr>
+            <tr><td><code>notifyRemove</code></td><td><code>id</code></td><td>—</td></tr>
+            <tr><td><code>notifyClear</code></td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>type</code></td><td><code>inform</code> / <code>success</code> / <code>warning</code> / <code>error</code></td></tr>
+            <tr><td><code>title</code></td><td>第一行标题，省略时回退到 message</td></tr>
+            <tr><td><code>message</code></td><td>正文，可省略</td></tr>
+            <tr><td><code>duration</code></td><td>毫秒；<code>0</code> 表示常驻，需要手动移除</td></tr>
+            <tr><td><code>id</code></td><td>相同 id 会替换旧通知，省略自动生成</td></tr>
+            <tr><td><code>icon</code></td><td>Lucide 名称或 Font Awesome 类名</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>local id = exports.yx_lib:notify({
+    type = 'success',
+    title = '付款成功',
+    message = '账户收到 $2,450',
+    duration = 5000,
+})
+
+-- 常驻通知，稍后手动移除
+exports.yx_lib:notify({ id = 'sync', type = 'inform', title = '同步中', duration = 0 })
+exports.yx_lib:notifyRemove('sync')</code></pre>
+
+      <h2 id="behaviour">行为</h2>
+      <ul>
+        <li>同时最多显示 4 条（<code>YX.Config.UI.NotificationLimit</code>），超出时最早的一条先退出。</li>
+        <li>底部有一条按剩余时间收缩的计时线。</li>
+        <li>同 id 复用同一个位置，不会堆两条。</li>
+        <li>类型只决定左侧色条与图标；文字始终由调用方提供。</li>
+      </ul>
+
+      <div class="callout warn">
+        <span class="ico">!</span>
+        <div><p>通知不是确认机制。危险操作必须用 Alert Dialog 或服务端结果，不要用一条会自动消失的通知替代。</p></div>
+      </div>
+    `,
+  };
+
+  PAGES.textui = {
+    title: 'Text UI',
+    group: 'UI 组件',
+    description: '底部单行提示与键位，不抢焦点。',
+    body: `
+      <h1>Text UI</h1>
+      <p class="lede">屏幕底部中央的一行提示，用来告诉玩家“现在按什么”。同一时间只显示一条。</p>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:textUI({ label = '与修理工交谈', key = 'E', icon = 'wrench' })
+exports.yx_lib:hideTextUI()</code></pre>
+
+      <h2 id="fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>label</code></td><td>提示文案，必填</td></tr>
+            <tr><td><code>key</code></td><td>可选的键位芯片，如 <code>E</code></td></tr>
+            <tr><td><code>icon</code></td><td>可选图标，Lucide 名称或 Font Awesome 类名</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="layout">布局</h2>
+      <ul>
+        <li>固定在底部中央，位于进度条上方，避免与 Progress 重叠。</li>
+        <li>再次调用会替换当前内容，不会叠加。</li>
+        <li>不获取焦点，玩家仍可移动、驾驶和瞄准。</li>
+        <li>需要用计时器主动调用 <code>hideTextUI</code>，组件本身不会自动消失。</li>
+      </ul>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>CreateThread(function()
+    while true do
+        local coords = GetEntityCoords(PlayerPedId())
+        if #(coords - vector3(100.0, 200.0, 30.0)) < 2.0 then
+            exports.yx_lib:textUI({ label = '使用 ATM', key = 'E', icon = 'banknote' })
+        else
+            exports.yx_lib:hideTextUI()
+        end
+        Wait(250)
+    end
+end)</code></pre>
+
+      <p>如果提示需要“按住确认”或“多个动作”，用情境交互或 List Menu，不要用 Text UI 模拟。</p>
+    `,
+  };
+
+  PAGES.progress = {
+    title: 'Progress',
+    group: 'UI 组件',
+    description: '线性与圆形进度、取消与回调。',
+    body: `
+      <h1>Progress</h1>
+      <p class="lede">表示有起止点的任务。进度由客户端计时驱动，完成/取消各回调一次。</p>
+
+      <h2 id="api">API</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>progressBar</code></td><td>底部线性进度</td></tr>
+            <tr><td><code>progressCircle</code></td><td>屏幕中部圆形进度</td></tr>
+            <tr><td><code>cancelProgress</code></td><td>手动取消当前进度</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>label</code></td><td>任务名称</td></tr>
+            <tr><td><code>duration</code></td><td>毫秒，必须大于 0</td></tr>
+            <tr><td><code>position</code></td><td><code>bottom</code> / <code>middle</code></td></tr>
+            <tr><td><code>canCancel</code></td><td>是否允许按退格取消</td></tr>
+            <tr><td><code>onFinish</code> / <code>onCancel</code></td><td>结束回调，各只执行一次</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:progressBar({
+    label = '维修引擎',
+    duration = 5000,
+    position = 'bottom',
+    canCancel = true,
+    onFinish = function()
+        TriggerServerEvent('my_resource:repairDone')
+    end,
+    onCancel = function()
+        exports.yx_lib:notify({ type = 'warning', message = '已取消维修' })
+    end,
+})</code></pre>
+
+      <h2 id="notes">注意事项</h2>
+      <ul>
+        <li>取消键是控制 177（退格），可在 <code>UI.ProgressCancelControl</code> 修改。</li>
+        <li>打开模态 UI 会取消正在进行的进度，避免两套界面互相覆盖。</li>
+        <li>进度完成只是客户端计时结束，不代表服务端任务完成。</li>
+        <li>不要在 <code>onFinish</code> 里直接发奖励；让服务端根据权威状态判定。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.listmenu = {
+    title: 'List Menu',
+    group: 'UI 组件',
+    description: '键盘优先的纵向列表，用于场景交互。',
+    body: `
+      <h1>List Menu</h1>
+      <p class="lede">左侧纵向列表，编号行、当前项描述和右侧值。打开时不显示鼠标，接近 GTA 原生菜单的操作节奏。</p>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:listMenu(data, function(selected)
+    print(selected) -- 选项 id，取消时为 nil
+end)</code></pre>
+
+      <h2 id="data">data</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>标题</td></tr>
+            <tr><td><code>subtitle</code></td><td>小写副标题，如车型</td></tr>
+            <tr><td><code>position</code></td><td><code>left</code>（默认）/ <code>center</code></td></tr>
+            <tr><td><code>footer</code></td><td>底部补充说明</td></tr>
+            <tr><td><code>options</code></td><td>选项数组，最多 12 条</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="option">选项字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code> / <code>label</code></td><td>必填</td></tr>
+            <tr><td><code>description</code></td><td>显示在列表下方</td></tr>
+            <tr><td><code>icon</code></td><td>图标</td></tr>
+            <tr><td><code>right</code></td><td>行尾短值，如“已锁”“运行中”</td></tr>
+            <tr><td><code>disabled</code></td><td>跳过不可选项</td></tr>
+            <tr><td><code>danger</code></td><td>危险项红色文字</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="keys">键盘</h2>
+      <ul>
+        <li><code>↑</code> / <code>↓</code> 或 <code>W</code> / <code>S</code> 移动，自动跳过 disabled。</li>
+        <li><code>E</code> 或 Enter 确认，<code>Esc</code> 取消。</li>
+        <li>到两端停住，不循环。</li>
+        <li>没有鼠标光标；需要鼠标时用 Context Menu。</li>
+      </ul>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:listMenu({
+    title = '车辆',
+    subtitle = 'Bravado Banshee',
+    options = {
+        { id = 'hood', label = '打开引擎盖', description = '抬起引擎盖', icon = 'car' },
+        { id = 'lock', label = '锁车门', right = '已锁', icon = 'lock' },
+        { id = 'sell', label = '出售车辆', icon = 'banknote', danger = true },
+    },
+}, function(selected)
+    if selected == 'hood' then SetVehicleDoorOpen(vehicle, 4, false, false) end
+end)</code></pre>
+
+      <h2 id="when">什么时候不用</h2>
+      <ul>
+        <li>需要鼠标精确点击对象：用 Context Menu。</li>
+        <li>只有 2–4 个即时方向动作：用 Radial Menu。</li>
+        <li>只是告知玩家按什么：用 Text UI。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.contextmenu = {
+    title: 'Context Menu',
+    group: 'UI 组件',
+    description: '对象操作面板，支持分组、右侧值与多级子菜单。',
+    body: `
+      <h1>Context Menu</h1>
+      <p class="lede">浮动面板，适合针对某个物品、玩家或实体列出相关操作。支持鼠标与键盘，支持多级子菜单。</p>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:contextMenu(data, function(selected)
+    print(selected) -- 最终选项 id，取消时为 nil
+end)</code></pre>
+
+      <h2 id="data">data</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>面板标题</td></tr>
+            <tr><td><code>options</code></td><td>选项数组，最多 12 条</td></tr>
+            <tr><td><code>backLabel</code></td><td>子菜单里 Esc 的提示文案，默认“返回”</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="option">选项字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code> / <code>label</code></td><td>必填</td></tr>
+            <tr><td><code>description</code></td><td>第二行说明</td></tr>
+            <tr><td><code>icon</code></td><td>图标</td></tr>
+            <tr><td><code>right</code></td><td>行尾短值</td></tr>
+            <tr><td><code>group</code></td><td>分组标题，连续相同值只显示一次</td></tr>
+            <tr><td><code>disabled</code></td><td>不可点击</td></tr>
+            <tr><td><code>danger</code></td><td>危险项红色</td></tr>
+            <tr><td><code>submenu</code></td><td>嵌套选项数组，进入下一级</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="example">带子菜单的示例</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:contextMenu({
+    title = '车辆',
+    options = {
+        { id = 'hood', label = '打开引擎盖', icon = 'car' },
+        {
+            id = 'doors',
+            label = '车门',
+            icon = 'door-open',
+            submenu = {
+                { id = 'lock', label = '锁上全部车门', icon = 'lock' },
+                { id = 'unlock', label = '解锁全部车门', icon = 'unlock' },
+                { id = 'front-left', label = '打开前左车门', icon = 'door-open' },
+            },
+        },
+        { id = 'sell', label = '出售车辆', danger = true, icon = 'banknote' },
+    },
+}, function(selected)
+    print(selected) -- 子菜单返回最末级 id
+end)</code></pre>
+
+      <h2 id="keys">交互</h2>
+      <ul>
+        <li><code>↑</code> / <code>↓</code> 或鼠标悬停移动焦点，Enter 或点击选择。</li>
+        <li><code>Esc</code> 在子菜单里返回上一级；在顶层取消并返回 nil。</li>
+        <li>子菜单的返回箭头也执行返回。</li>
+      </ul>
+
+      <div class="callout">
+        <span class="ico">i</span>
+        <div><p>Context Menu 与 List Menu 的区别：前者是对象操作、带鼠标与子菜单；后者是场景交互、纯键盘、节奏更接近原生菜单。</p></div>
+      </div>
+    `,
+  };
+
+  PAGES.radialmenu = {
+    title: 'Radial Menu',
+    group: 'UI 组件',
+    description: '方向选择的环形菜单，2–8 项。',
+    body: `
+      <h1>Radial Menu</h1>
+      <p class="lede">选项围绕中心排列，用鼠标角度、方向键或 D-pad 选择。适合装备、动作、车辆功能等少量即时选项。</p>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:radialMenu(data, function(selected)
+    print(selected) -- 选项 id，取消时为 nil
+end)</code></pre>
+
+      <h2 id="fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>中心标题</td></tr>
+            <tr><td><code>items</code></td><td>2–8 项，超出会被截断</td></tr>
+            <tr><td><code>items[].id</code> / <code>label</code></td><td>必填</td></tr>
+            <tr><td><code>items[].icon</code></td><td>图标</td></tr>
+            <tr><td><code>items[].disabled</code></td><td>不可选中</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:radialMenu({
+    title = '车辆',
+    items = {
+        { id = 'hood', label = '打开引擎盖', icon = 'car' },
+        { id = 'trunk', label = '打开后备箱', icon = 'box' },
+        { id = 'lock', label = '锁车门', icon = 'lock' },
+        { id = 'inspect', label = '检查车辆', icon = 'search' },
+    },
+}, function(selected)
+    if selected == 'lock' then TriggerServerEvent('my_resource:lockVehicle') end
+end)</code></pre>
+
+      <h2 id="keys">交互</h2>
+      <ul>
+        <li>鼠标在圆环上移动，自动高亮最近的方向。</li>
+        <li><code>←</code> / <code>→</code> 或 <code>↑</code> / <code>↓</code> 循环切换。</li>
+        <li>Enter 或点击确认，<code>Esc</code> 取消。</li>
+        <li>中心始终显示当前项名称与操作提示。</li>
+      </ul>
+
+      <h2 id="when">什么时候不用</h2>
+      <ul>
+        <li>选项超过 8 个：用 Context Menu 或 List Menu。</li>
+        <li>文字很长或需要说明：环形放不下，用列表。</li>
+        <li>需要精确点击某个实体：用 Context Menu。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.input = {
+    title: 'Input Dialog',
+    group: 'UI 组件',
+    description: '文本、数字、下拉与复选，带校验。',
+    body: `
+      <h1>Input Dialog</h1>
+      <p class="lede">收集短表单。提交前做必填与数字范围校验，错误显示在对应字段下方。</p>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:inputDialog(data, function(values)
+    print(values and values.name) -- 取消时为 nil
+end)</code></pre>
+
+      <h2 id="rows">行类型</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>type</th><th>额外字段</th></tr></thead>
+          <tbody>
+            <tr><td><code>input</code></td><td><code>name</code>、<code>placeholder</code>、<code>required</code>、<code>value</code></td></tr>
+            <tr><td><code>number</code></td><td><code>min</code>、<code>max</code>、<code>required</code></td></tr>
+            <tr><td><code>select</code></td><td><code>options = { { value, label } }</code>、<code>value</code></td></tr>
+            <tr><td><code>checkbox</code></td><td><code>value</code>（布尔）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>每行都需要 <code>label</code>；<code>name</code> 省略时用 label 作为结果键。</p>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:inputDialog({
+    title = '新建联系人',
+    rows = {
+        { type = 'input', name = 'name', label = '姓名', required = true },
+        { type = 'number', name = 'phone', label = '电话号码', min = 100 },
+        { type = 'select', name = 'type', label = '关系', value = 'friend',
+          options = { { value = 'friend', label = '朋友' }, { value = 'work', label = '同事' } } },
+        { type = 'checkbox', name = 'favorite', label = '加入收藏', value = true },
+    },
+}, function(values)
+    if not values then return end
+    print(values.name, values.phone, values.type, values.favorite)
+end)</code></pre>
+
+      <h2 id="behaviour">行为</h2>
+      <ul>
+        <li>打开时自动聚焦第一个输入框。</li>
+        <li>Enter 提交，<code>Esc</code> 取消并返回 nil。</li>
+        <li>校验失败时不会关闭，焦点与错误提示保留在字段上。</li>
+        <li>需要 NUI 焦点与鼠标光标，打开期间游戏输入被屏蔽。</li>
+      </ul>
+
+      <div class="callout warn">
+        <span class="ico">!</span>
+        <div><p>客户端输入值不可信。涉及金额、数量、物品名时，服务端必须重新校验范围与权限。</p></div>
+      </div>
+    `,
+  };
+
+  PAGES.alert = {
+    title: 'Alert Dialog',
+    group: 'UI 组件',
+    description: '危险或重要操作的阻断式确认。',
+    body: `
+      <h1>Alert Dialog</h1>
+      <p class="lede">用于不可逆或高风险操作。危险模式下默认聚焦“取消”，避免误按。</p>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:alertDialog(data, function(confirmed)
+    print(confirmed) -- true / false / nil（取消）
+end)</code></pre>
+
+      <h2 id="fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>标题</td></tr>
+            <tr><td><code>message</code></td><td>后果说明</td></tr>
+            <tr><td><code>confirmLabel</code> / <code>cancelLabel</code></td><td>按钮文字</td></tr>
+            <tr><td><code>danger</code></td><td>危险配色，并默认聚焦取消</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:alertDialog({
+    title = '出售这辆车？',
+    message = '此操作无法撤销，车辆将从车库移除。',
+    confirmLabel = '出售',
+    cancelLabel = '保留',
+    danger = true,
+}, function(confirmed)
+    if confirmed then TriggerServerEvent('garage:sellVehicle') end
+end)</code></pre>
+
+      <h2 id="keys">键盘</h2>
+      <ul>
+        <li>危险模式初始焦点在“取消”。</li>
+        <li><code>←</code> / <code>→</code> 或 Tab 切换按钮。</li>
+        <li>Enter 执行当前焦点，<code>Esc</code> 返回 nil。</li>
+        <li>点击遮罩等同于取消。</li>
+      </ul>
+
+      <p>确认结果只代表玩家意图。真正执行前，服务端必须再次验证所有权、距离和状态。</p>
+    `,
+  };
+
+  PAGES.skill = {
+    title: 'Skill Check',
+    group: 'UI 组件',
+    description: '轨道判定：在绿色区域内按键，多轮成功。',
+    body: `
+      <h1>Skill Check</h1>
+      <p class="lede">指示物在轨道上来回移动，玩家必须在绿色区域内按键。所有轮次通过才算成功。</p>
+
+      <h2 id="api">API</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:skillCheck(data, function(success)
+    print(success) -- true / false
+end)</code></pre>
+
+      <h2 id="fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>默认</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>label</code></td><td>技能判定</td><td>标题</td></tr>
+            <tr><td><code>difficulty</code></td><td><code>medium</code></td><td><code>easy</code> / <code>medium</code> / <code>hard</code></td></tr>
+            <tr><td><code>speed</code></td><td>按难度</td><td>指示物往返速度</td></tr>
+            <tr><td><code>zone</code></td><td>按难度</td><td>绿色区域宽度（0–1）</td></tr>
+            <tr><td><code>rounds</code></td><td>按难度</td><td>需要的成功轮次</td></tr>
+            <tr><td><code>timeout</code></td><td>8000</td><td>总超时毫秒</td></tr>
+            <tr><td><code>key</code></td><td><code>E</code></td><td>判定键，也可用空格</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="example">示例</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:skillCheck({
+    label = '撬接车辆线路',
+    difficulty = 'medium',
+    rounds = 2,
+    key = 'E',
+}, function(success)
+    if success then
+        TriggerServerEvent('my_resource:hotwireDone')
+    else
+        exports.yx_lib:notify({ type = 'error', message = '失败了' })
+    end
+end)</code></pre>
+
+      <h2 id="notes">注意</h2>
+      <ul>
+        <li>判定结果来自客户端，只能作为表现层。</li>
+        <li>奖励、开门、偷车等结果必须由服务端根据权威状态复核。</li>
+        <li>超时或按 Esc 都返回失败。</li>
+        <li>打开期间获取 NUI 焦点，关闭后立即恢复游戏输入。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.exports = {
+    title: '导出总览',
+    group: 'API',
+    description: 'yx_lib 客户端导出的完整签名与返回值。',
+    body: `
+      <h1>导出总览</h1>
+      <p class="lede">全部为客户端导出，调用方式 <code>exports.yx_lib:name(...)</code>。UI 导出只负责呈现与回调，不是权限边界。</p>
+
+      <h2 id="registrations">情境交互</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>参数</th><th>返回</th></tr></thead>
+          <tbody>
+            <tr><td><code>registerEntity</code></td><td><code>data</code></td><td>registration id</td></tr>
+            <tr><td><code>registerModel</code></td><td><code>data</code></td><td>registration id</td></tr>
+            <tr><td><code>registerZone</code></td><td><code>data</code></td><td>registration id</td></tr>
+            <tr><td><code>update</code></td><td><code>id, patch</code></td><td>boolean</td></tr>
+            <tr><td><code>unregister</code></td><td><code>id</code></td><td>boolean</td></tr>
+            <tr><td><code>unregisterOwner</code></td><td><code>resourceName</code></td><td>移除数量</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="feedback">反馈与非阻断 UI</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>参数</th><th>返回</th></tr></thead>
+          <tbody>
+            <tr><td><code>notify</code></td><td><code>data</code></td><td>通知 id</td></tr>
+            <tr><td><code>notifyRemove</code></td><td><code>id</code></td><td>—</td></tr>
+            <tr><td><code>notifyClear</code></td><td>—</td><td>—</td></tr>
+            <tr><td><code>textUI</code></td><td><code>data</code></td><td>—</td></tr>
+            <tr><td><code>hideTextUI</code></td><td>—</td><td>—</td></tr>
+            <tr><td><code>progressBar</code></td><td><code>data</code></td><td>progress id</td></tr>
+            <tr><td><code>progressCircle</code></td><td><code>data</code></td><td>progress id</td></tr>
+            <tr><td><code>cancelProgress</code></td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="modals">模态</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>回调值</th></tr></thead>
+          <tbody>
+            <tr><td><code>listMenu(data, cb)</code></td><td>选项 id 或 nil</td></tr>
+            <tr><td><code>contextMenu(data, cb)</code></td><td>最终选项 id 或 nil</td></tr>
+            <tr><td><code>radialMenu(data, cb)</code></td><td>选项 id 或 nil</td></tr>
+            <tr><td><code>inputDialog(data, cb)</code></td><td>values 表或 nil</td></tr>
+            <tr><td><code>alertDialog(data, cb)</code></td><td>true / false / nil</td></tr>
+            <tr><td><code>skillCheck(data, cb)</code></td><td>true / false</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="internal">不对外承诺的接口</h2>
+      <ul>
+        <li><code>YX.internal</code> 是兼容层与调试命令使用的内部桥，不是稳定 API。</li>
+        <li><code>YX.ui.closeAll()</code> 仅用于调试命令；正式资源请关闭自己打开的模态。</li>
+        <li>调试命令列表见 <a href="#/debug">调试与排错</a>。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.lifecycle = {
+    title: '生命周期与焦点',
+    group: 'API',
+    description: 'NUI 焦点、模态互斥、进度与资源停止时的清理。',
+    body: `
+      <h1>生命周期与焦点</h1>
+      <p class="lede">UI 出问题通常不是样式，而是焦点没有正确获取或释放。</p>
+
+      <h2 id="modal">模态</h2>
+      <ul>
+        <li>同一时间只允许一个模态。打开新的会以 <code>nil</code> 关闭旧的。</li>
+        <li>模态打开时获取 NUI 焦点；List Menu 不显示光标，其余模态显示光标。</li>
+        <li>提交、取消、Esc 都会调用回调并释放焦点。</li>
+        <li>暂停菜单、玩家死亡、资源停止时自动按取消关闭。</li>
+      </ul>
+
+      <h2 id="progress">进度与通知</h2>
+      <ul>
+        <li>进度、通知、Text UI 不获取焦点。</li>
+        <li>打开模态会取消正在进行的进度。</li>
+        <li>通知按自己的 duration 消失；<code>duration = 0</code> 必须手动移除。</li>
+      </ul>
+
+      <h2 id="focus">焦点冲突</h2>
+      <p>如果关闭后光标还在、不能移动，依次检查：</p>
+      <ol>
+        <li><code>/yxlib_focus</code> 强制 <code>SetNuiFocus(false, false)</code>。</li>
+        <li><code>/yxlib_close</code> 清掉残留模态。</li>
+        <li>是否有其他资源也在调用 <code>SetNuiFocus</code>。</li>
+        <li>模态回调里是否抛错，导致没有走到关闭流程。</li>
+      </ol>
+
+      <h2 id="stop">资源停止</h2>
+      <p>yx_lib 在 <code>onResourceStop</code> 时清空注册、关闭模态、取消进度、隐藏 Text UI 并释放焦点。调用方资源停止时，它的注册也会被自动移除。</p>
+
+      <h2 id="target">与 Target 的关系</h2>
+      <ul>
+        <li>模态打开时 <code>IsNuiFocused()</code> 为 true，情境提示自动隐藏。</li>
+        <li><code>/target</code> 切换 provider 不影响已打开的模态，但会影响下一次扫描是否显示目标提示。</li>
+        <li>进度进行中切换 provider 不会恢复已取消的进度。</li>
+      </ul>
+    `,
+  };
+
+  PAGES.performance = {
+    title: '性能',
+    group: '参考',
+    description: '扫描频率、实体池、NUI 消息与可调参数。',
+    body: `
+      <h1>性能</h1>
+      <p class="lede">默认参数面向普通服务器；密集场景或大量注册需要采样后再调。</p>
+
+      <h2 id="scan">扫描</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>项</th><th>默认</th><th>影响</th></tr></thead>
+          <tbody>
+            <tr><td><code>ScanEveryMs</code></td><td>200</td><td>候选与选项刷新；调低更跟手，但 canInteract 调用更频繁</td></tr>
+            <tr><td><code>ModelScanRange</code></td><td>12 m</td><td>模型/全局实体搜索半径</td></tr>
+            <tr><td><code>LosEveryMs</code></td><td>100</td><td>视线结果缓存</td></tr>
+            <tr><td><code>FocusRadius</code></td><td>0.22</td><td>参与焦点的范围，越小越少候选</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="cost">主要开销</h2>
+      <ul>
+        <li>实体位置与投影：每帧对候选执行，候选越多越贵。</li>
+        <li><code>canInteract</code> 与选项 provider：每次扫描执行，必须轻量、无副作用。</li>
+        <li>模型 / 全局注册会枚举附近实体池，缓存 1 秒。</li>
+        <li>NUI 每帧发送轻量位置帧；结构变化才发完整选项快照。</li>
+        <li>圆点每 3 帧计算一次并合并，数量上限 12。</li>
+      </ul>
+
+      <h2 id="tips">优化建议</h2>
+      <ul>
+        <li>能用 Entity / Model 就不要用 Global；Global 会枚举大量实体。</li>
+        <li>不要在 provider / canInteract 里请求数据、发事件或遍历大表。</li>
+        <li>密集区域用 Zone 收敛候选，而不是给每个物体注册一个点。</li>
+        <li>不需要遮挡的点设置 <code>lineOfSight = false</code>，省射线。</li>
+        <li>先 <code>/yxlib_status</code> 看注册数量，再决定调扫描频率。</li>
+      </ul>
+
+      <h2 id="measure">采样</h2>
+      <p>在目标服务器用 <code>profiler record 30</code> 或资源监视工具采样，重点看扫描线程与 NUI 消息频率。不要只凭开发机判断。</p>
+    `,
+  };
+
+  PAGES.security = {
+    title: '安全边界',
+    group: '参考',
+    description: '客户端 UI 不是权限验证，哪些必须由服务端复核。',
+    body: `
+      <h1>安全边界</h1>
+      <p class="lede">所有 UI 导出都运行在客户端。玩家可以伪造输入、距离、可见性和回调结果。</p>
+
+      <h2 id="never">不能信任的东西</h2>
+      <ul>
+        <li><code>canInteract</code> 的返回值：只用于隐藏选项，不是授权。</li>
+        <li>情境交互的距离判定：客户端可改。</li>
+        <li>Input Dialog 的 values：数量、金额、物品名都可能被篡改。</li>
+        <li>Alert Dialog 的 true：只代表玩家点了确认。</li>
+        <li>Skill Check 的 success：可被绕过。</li>
+        <li>NUI 回调本身：可被伪造请求。</li>
+      </ul>
+
+      <h2 id="server">服务端必须验证</h2>
+      <ol>
+        <li>实体是否存在、是否属于该玩家、是否仍是同一辆。</li>
+        <li>距离与视线，使用服务端坐标。</li>
+        <li>物品、金钱、库存与冷却。</li>
+        <li>职业、帮派、权限与所有权。</li>
+        <li>奖励只发一次，使用服务端状态去重。</li>
+      </ol>
+
+      <h2 id="pattern">推荐模式</h2>
+      <pre data-lang="lua"><code>-- 客户端：只表达意图
+onSelect = function(entity)
+    TriggerServerEvent('my_resource:openTrunk', NetworkGetNetworkIdFromEntity(entity))
+end
+
+-- 服务端：重新验证
+RegisterNetEvent('my_resource:openTrunk', function(netId)
+    local src = source
+    local entity = NetworkGetEntityFromNetworkId(netId)
+    if not entity or entity == 0 then return end
+    if #(GetEntityCoords(GetPlayerPed(src)) - GetEntityCoords(entity)) > 3.0 then return end
+    -- 权限、物品、所有权检查……
+end)</code></pre>
+
+      <h2 id="debug">调试命令</h2>
+      <p><code>/yxlib_*</code> 命令只打开本地 UI，不产生服务端效果；但仍建议在生产环境设置 <code>YX.Config.DebugCommands = false</code>，避免玩家误触。</p>
+    `,
+  };
+
+  PAGES.faq = {
+    title: '常见问题',
+    group: '参考',
+    description: '提示、菜单、焦点与图标的高频问题。',
+    body: `
+      <h1>常见问题</h1>
+      <p class="lede">先看这里，再查调试与排错。</p>
+
+      <h2 id="no-prompt">完全看不到情境交互</h2>
+      <ul>
+        <li>yx_lib 本身不创建交互点，必须有脚本注册，或执行 <code>/yxlib_prompt</code>。</li>
+        <li><code>/yxlib_status</code> 看 provider 与注册数量。</li>
+        <li>是否在载具内、自由瞄准、暂停菜单或 NUI 菜单中。</li>
+        <li>是否离屏幕中心太远（<code>FocusRadius</code> 0.22）。</li>
+      </ul>
+
+      <h2 id="door">切到 yx_lib 后 ox_target 的车门没提示</h2>
+      <p>ox_target 的选项存在它内部，<code>/target</code> 不会复制。先 <code>stop ox_target</code>，再重启注册脚本；或改用 <code>exports.yx_lib</code> 注册。详见 <a href="#/migration">从 ox_target 迁移</a>。</p>
+
+      <h2 id="black">启动后黑屏</h2>
+      <ul>
+        <li>确认 <code>web/dist/index.html</code> 存在。</li>
+        <li>改过前端后执行 <code>npm run build</code> 并重启资源。</li>
+        <li>其他资源抢占 NUI 时查 F8 报错。</li>
+      </ul>
+
+      <h2 id="keys">List Menu 键盘没反应</h2>
+      <p>它使用 <code>SetNuiFocus(true, false)</code>，没有光标但有键盘焦点。检查是否有其他资源在用 <code>SetNuiFocus(false, false)</code> 抢焦点。</p>
+
+      <h2 id="cursor">关闭后光标不消失</h2>
+      <p>执行 <code>/yxlib_focus</code>；若仍复现，检查模态回调是否抛错、是否有别的资源接管焦点。</p>
+
+      <h2 id="icon">图标显示成圆点</h2>
+      <p>名称不在映射表。用 <code>fa-solid fa-car</code> 或内置名：<code>car</code>、<code>hand</code>、<code>key</code>、<code>box</code>、<code>lock</code>、<code>search</code>、<code>banknote</code>、<code>door-open</code> 等。</p>
+
+      <h2 id="text-overlap">文本提示和进度条重叠</h2>
+      <p>默认 Text UI 位于进度条上方。若自定义了位置或层级，保持两者至少 30 px 间距。</p>
+
+      <h2 id="progress-cancel">进度无法取消</h2>
+      <p>需要 <code>canCancel = true</code>，并确认退格控制 177 没被其他资源禁用。</p>
+
+      <h2 id="notify-stuck">通知不消失</h2>
+      <p><code>duration = 0</code> 表示常驻，需要 <code>notifyRemove(id)</code> 或 <code>notifyClear()</code>。</p>
+
+      <h2 id="submenu">Context Menu 子菜单进不去</h2>
+      <p>选项必须有非空 <code>submenu</code> 数组，且当前行不是 <code>disabled</code>。</p>
+    `,
+  };
+
+  PAGES.changelog = {
+    title: '更新日志',
+    group: '参考',
+    description: 'yx_lib 各版本的主要变化。',
+    body: `
+      <h1>更新日志</h1>
+      <p class="lede">按时间倒序。完整 Release 见 GitHub。</p>
+
+      <h2 id="v024">0.2.4 — 中文与文档</h2>
+      <ul>
+        <li>调试命令、Provider 菜单、NUI 文案全部中文化。</li>
+        <li>新增 <code>/yxlib_prompt</code>、<code>/yxlib_hood</code>、<code>/yxlib_door</code>、<code>/yxlib_status</code>。</li>
+        <li>文档站新增“调试与排错”，部署到公开仓库 yx_lib-docs。</li>
+      </ul>
+
+      <h2 id="v023">0.2.3 — 情境交互调试</h2>
+      <ul>
+        <li>测试交互点、引擎盖与车门调试命令。</li>
+        <li><code>/target</code> 切换到 yx_lib 时警告 ox_target 选项不会迁移。</li>
+      </ul>
+
+      <h2 id="v022">0.2.2 — 调试命令</h2>
+      <ul>
+        <li>新增 <code>/yxlib_notify</code> 等一系列 UI 调试命令。</li>
+        <li>可通过 <code>DebugCommands = false</code> 关闭。</li>
+      </ul>
+
+      <h2 id="v021">0.2.1 — 透明与构建</h2>
+      <ul>
+        <li>修复启动黑屏：移除深色 color-scheme、强制 NUI 透明。</li>
+        <li>仓库开始提交 <code>web/dist</code>，克隆即可启动。</li>
+        <li>新增 <code>/target</code> provider 切换。</li>
+      </ul>
+
+      <h2 id="v020">0.2.0 — 全 UI 组件</h2>
+      <ul>
+        <li>Notification、Text UI、Progress、List/Context/Radial Menu、Input、Alert、Skill Check。</li>
+        <li>情境交互与 ox_target/qtarget/qb-target 兼容层。</li>
+      </ul>
+
+      <h2 id="v010">0.1.0 — 研究与设计</h2>
+      <ul>
+        <li>GTA VI UI 研究与 yx_lib 设计系统文档。</li>
+        <li>交互契约、设计令牌、组件规范与强制规则。</li>
+      </ul>
     `,
   };
 
