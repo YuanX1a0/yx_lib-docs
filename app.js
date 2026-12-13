@@ -42,6 +42,8 @@
         { id: 'api', title: '注册交互点', href: '#/api' },
         { id: 'options', title: '选项与图标', href: '#/options' },
         { id: 'exports', title: '导出总览', href: '#/exports' },
+        { id: 'server', title: '服务端 API', href: '#/server' },
+        { id: 'utils', title: 'Keybind / 语言 / 工具', href: '#/utils' },
         { id: 'lifecycle', title: '生命周期与焦点', href: '#/lifecycle' },
       ],
     },
@@ -1763,12 +1765,176 @@ end)</code></pre>
         </table>
       </div>
 
+      <h2 id="core">客户端核心</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>triggerCallback(name, cb, ...)</code></td><td>调用服务端 callback，15 秒超时</td></tr>
+            <tr><td><code>registerKeybind(data)</code></td><td>注册按键与按下/松开回调</td></tr>
+            <tr><td><code>getKeybind(id)</code> / <code>listKeybinds()</code></td><td>读取当前绑定 / 列出全部</td></tr>
+            <tr><td><code>unregisterKeybind(id)</code></td><td>移除按键</td></tr>
+            <tr><td><code>getCache()</code></td><td>ped / coords / vehicle / weapon / dead</td></tr>
+            <tr><td><code>requestModel</code>、<code>requestAnimDict</code>、<code>requestTextureDict</code>、<code>requestPtfxAsset</code></td><td>带超时的资源请求</td></tr>
+            <tr><td><code>getClosestPlayer</code> / <code>getClosestVehicle</code></td><td>返回实体与距离</td></tr>
+            <tr><td><code>getVehicleProperties</code> / <code>setVehicleProperties</code></td><td>常用载具属性读写</td></tr>
+            <tr><td><code>print(level, message)</code></td><td>统一日志前缀</td></tr>
+            <tr><td><code>registerContext</code> / <code>showContext</code> / <code>getContext</code> / <code>getContexts</code></td><td>上下文菜单注册表</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="server">服务端</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>registerCallback(name, fn)</code></td><td>注册客户端可调用的服务端回调</td></tr>
+            <tr><td><code>unregisterCallback(name)</code></td><td>移除回调</td></tr>
+            <tr><td><code>registerCommand(name, data)</code></td><td>带 ACE 权限的命令</td></tr>
+            <tr><td><code>unregisterCommand(name)</code></td><td>移除命令</td></tr>
+            <tr><td><code>getPlayer(source)</code> / <code>getPlayers()</code></td><td>玩家结构</td></tr>
+            <tr><td><code>hasPermission(source, ace)</code></td><td>ACE 检查</td></tr>
+            <tr><td><code>notify(source, data)</code></td><td>向玩家推送通知</td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <h2 id="internal">不对外承诺的接口</h2>
       <ul>
         <li><code>YX.internal</code> 是兼容层与调试命令使用的内部桥，不是稳定 API。</li>
         <li><code>YX.ui.closeAll()</code> 仅用于调试命令；正式资源请关闭自己打开的模态。</li>
         <li>调试命令列表见 <a href="#/debug">调试与排错</a>。</li>
       </ul>
+    `,
+  };
+
+  PAGES.server = {
+    title: '服务端 API',
+    group: 'API',
+    description: '服务端 callback、命令、权限与玩家查询。',
+    body: `
+      <h1>服务端 API</h1>
+      <p class="lede">所有涉及权限、物品、金钱、所有权的结果都必须在这里验证；客户端 UI 只表达意图。</p>
+
+      <h2 id="callback">Callback</h2>
+      <p>客户端发请求，服务端返回值。客户端是回调风格，不阻塞。</p>
+      <pre data-lang="lua"><code>-- 服务端
+exports.yx_lib:registerCallback('my_resource:getCash', function(source)
+    local player = exports.yx_lib:getPlayer(source)
+    return player and 1250 or 0
+end)
+
+-- 客户端
+exports.yx_lib:triggerCallback('my_resource:getCash', function(cash, ok)
+    print(ok, cash)
+end)</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>端</th><th>导出</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>服务端</td><td><code>registerCallback(name, fn)</code></td><td>fn(source, ...) 的返回值回传给客户端</td></tr>
+            <tr><td>服务端</td><td><code>unregisterCallback(name)</code></td><td>移除</td></tr>
+            <tr><td>客户端</td><td><code>triggerCallback(name, cb, ...)</code></td><td>cb(result, ok)，15 秒超时</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="commands">命令与权限</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:registerCommand('repaircar', {
+    permission = 'my_resource.repair',
+    handler = function(source, args, raw)
+        local player = exports.yx_lib:getPlayer(source)
+        if not player then return end
+        TriggerClientEvent('my_resource:repair', source)
+    end,
+})
+
+-- server.cfg
+add_ace group.admin my_resource.repair allow</code></pre>
+      <p>控制台（source = 0）不受权限限制；玩家执行时若缺少 ACE，会收到一条中文错误通知。</p>
+
+      <h2 id="helpers">辅助函数</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>返回</th></tr></thead>
+          <tbody>
+            <tr><td><code>getPlayer(source)</code></td><td><code>{ source, name, ped, coords, identifier }</code> 或 nil</td></tr>
+            <tr><td><code>getPlayers()</code></td><td>所有在线玩家的同上结构</td></tr>
+            <tr><td><code>hasPermission(source, ace)</code></td><td>boolean；控制台返回 true</td></tr>
+            <tr><td><code>notify(source, data)</code></td><td>向单个玩家推送通知</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="notify">客户端通知桥</h2>
+      <p>服务端可以直接调用 <code>notify</code>；客户端内部通过 <code>yx_lib:client:notify</code> 事件接收。</p>
+
+      <div class="callout danger">
+        <span class="ico">!</span>
+        <div><p>callback 的返回值必须来自服务端权威数据。不要把客户端传入的金额、数量、物品名原样回传或用于发奖励。</p></div>
+      </div>
+    `,
+  };
+
+  PAGES.utils = {
+    title: 'Keybind / 语言 / 工具',
+    group: 'API',
+    description: '按键注册、语言文件、缓存、资源请求与载具属性。',
+    body: `
+      <h1>Keybind / 语言 / 工具</h1>
+      <p class="lede">P0–P1 补齐的基础设施：按键、语言、缓存、资源请求、最近目标与载具属性。</p>
+
+      <h2 id="keybind">Keybind</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:registerKeybind({
+    id = 'my_resource:openMenu',
+    key = 'F7',
+    description = '打开我的菜单',
+    onPress = function() print('pressed') end,
+    onRelease = function() print('released') end, -- 可选
+})
+
+local key = exports.yx_lib:getKeybind('my_resource:openMenu')
+local all = exports.yx_lib:listKeybinds()
+exports.yx_lib:unregisterKeybind('my_resource:openMenu')</code></pre>
+      <p>底层使用 FiveM key mapping，玩家可在设置里改绑；<code>getKeybind</code> 读取当前绑定并显示实际键名。</p>
+
+      <h2 id="locale">语言</h2>
+      <p>语言文件位于 <code>locales/en.json</code>、<code>locales/zh.json</code>。运行时命令：</p>
+      <pre data-lang="text"><code>/lang zh
+/lang en</code></pre>
+      <p>选择保存在 KVP。Lua 侧用 <code>YX.locale(key, ...)</code> 读取。注意：React 组件内的固定文案目前为中文，语言切换主要影响菜单、按键提示与 Lua 推送的标签。</p>
+
+      <h2 id="cache">缓存</h2>
+      <pre data-lang="lua"><code>local cache = exports.yx_lib:getCache()
+-- { ped, coords, vehicle, weapon, dead }</code></pre>
+      <p>每 500 ms 刷新一次，避免在自己的循环里重复调用昂贵原生。</p>
+
+      <h2 id="requests">资源请求</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出</th><th>返回</th></tr></thead>
+          <tbody>
+            <tr><td><code>requestModel(model, timeout)</code></td><td>hash 或 false</td></tr>
+            <tr><td><code>requestAnimDict(dict, timeout)</code></td><td>boolean</td></tr>
+            <tr><td><code>requestTextureDict(dict, timeout)</code></td><td>boolean</td></tr>
+            <tr><td><code>requestPtfxAsset(asset, timeout)</code></td><td>boolean</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="closest">最近目标</h2>
+      <pre data-lang="lua"><code>local player, distance = exports.yx_lib:getClosestPlayer(5.0)
+local vehicle, distance = exports.yx_lib:getClosestVehicle(5.0)</code></pre>
+
+      <h2 id="vehicle">载具属性</h2>
+      <pre data-lang="lua"><code>local props = exports.yx_lib:getVehicleProperties(vehicle)
+exports.yx_lib:setVehicleProperties(vehicle, props)</code></pre>
+      <p>覆盖车牌、车身/引擎健康、污渍、颜色、珠光/轮毂色、涂装与 0–16 号改装槽。</p>
+
+      <h2 id="print">日志</h2>
+      <pre data-lang="lua"><code>exports.yx_lib:print('info', '资源已启动')
+YX.print('warn', '这是一条警告')</code></pre>
     `,
   };
 
@@ -1963,6 +2129,16 @@ end)</code></pre>
     body: `
       <h1>更新日志</h1>
       <p class="lede">按时间倒序。完整 Release 见 GitHub。</p>
+
+      <h2 id="v030">0.3.0 — 服务端与基础设施</h2>
+      <ul>
+        <li>服务端核心：callback、命令、ACE 权限、玩家查询与通知桥。</li>
+        <li>客户端核心：callback、Keybind、语言文件与 <code>/lang</code>、缓存、资源请求、最近玩家/车辆、载具属性、日志。</li>
+        <li>模态手柄导航（可配置控制 ID）、Target 实体描边高亮。</li>
+        <li>Context 菜单注册表；Input 新增 slider 与 textarea。</li>
+        <li>ESX / QBox / QBCore 职业帮派桥接。</li>
+        <li>新增服务端冒烟测试与 GitHub Actions CI。</li>
+      </ul>
 
       <h2 id="v024">0.2.4 — 中文与文档</h2>
       <ul>
